@@ -96,7 +96,7 @@ cd proyecto-p1-serviGest
    ```bash
    psql -U postgres -d servigest -f docs/database/db-serviGest.sql
    ```
-   > **Nota:** `db-serviGest.sql` crea la estructura de tablas, restricciones, índices y triggers. Para probar el login en una base nueva, asegúrate de cargar los datos semilla de `roles` y `usuarios` (ver sección de credenciales).
+   > **Nota:** `db-serviGest.sql` crea únicamente la estructura de tablas, restricciones, índices y triggers. Los datos iniciales y usuarios de prueba se cargan con el comando `npm run seed` del backend (paso 4).
 
 ### 4. Configurar y levantar el Backend
 ```bash
@@ -111,6 +111,11 @@ NODE_ENV=development
 DATABASE_URL=postgresql://postgres:tu_password@localhost:5432/servigest
 FRONTEND_URL=http://localhost:5173
 JWT_SECRET=servigest_clave_jwt_2026
+```
+
+Carga los roles, estados, prioridades y usuarios de prueba en la base de datos:
+```bash
+npm run seed
 ```
 
 Inicia el servidor en modo desarrollo:
