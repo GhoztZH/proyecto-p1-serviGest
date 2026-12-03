@@ -1,78 +1,191 @@
 # 🛠️ ServiGest Ecuador
 
-Plataforma para la gestión de solicitudes de servicio técnico con **4 roles**: Administrador, Coordinador, Técnico y Cliente.
+Plataforma web para la gestión integral de solicitudes de servicio técnico y mantenimiento empresarial, con control de acceso basado en **4 roles**: `ADMIN`, `COORDINADOR`, `TECNICO` y `CLIENTE`.
 
 ---
 
-## 📁 1. Estructura General
+## 🎯 ¿Qué soluciona?
 
-```
+Centraliza y automatiza el flujo completo de atención técnica entre empresas clientes, coordinadores operativos y técnicos de campo:
+
+* **Trazabilidad de solicitudes**: Registro de incidencias, aprobación, priorización por SLA, asignación de técnicos, seguimiento de estados, comentarios y evidencias adjuntas.
+* **Control operativo por rol**:
+  * **`ADMIN`**: Administración del sistema (usuarios, clientes, sedes, técnicos, catálogos, parámetros, auditoría y métricas globales).
+  * **`COORDINADOR`**: Recepción, priorización, aprobación, asignación/reasignación de solicitudes y monitoreo de carga técnica.
+  * **`TECNICO`**: Atención de solicitudes asignadas, registro de avances/evidencias y gestión de disponibilidad.
+  * **`CLIENTE`**: Creación y seguimiento de solicitudes de su empresa/sede.
+
+---
+
+## 🧰 Tecnologías Usadas
+
+* **Backend**: Node.js (≥ 22), Express 5, TypeScript, PostgreSQL (`pg`), Zod, JWT (`jsonwebtoken`), Argon2, Multer, Pino, Helmet, CORS y Express Rate Limit.
+* **Frontend**: React 19, TypeScript, Vite, React Router 7, Axios, Material UI (`@mui/material`), Recharts, Lucide React y Design Tokens (`tokens.css`).
+* **Pruebas y Calidad**: Vitest, Supertest, Testing Library (`jsdom`), ESLint, Oxlint y TypeScript (`tsc --noEmit`).
+* **Documentación y Contrato**: OpenAPI 3 (`docs/api/openapi.yaml`), DDL PostgreSQL (`docs/database/db-serviGest.sql`) y Design System (`docs/design/`).
+
+---
+
+## 🏗️ Estructura y Arquitectura del Proyecto
+
+```text
 proyecto-p1-serviGest/
-├── docs/                      # Fuente de la verdad (openapi.yaml, db-serviGest.sql, tokens.css)
-├── backend/                   # API REST (Node.js + Express + TypeScript + PostgreSQL)
-└── frontend/                  # SPA (React 19 + TypeScript + Vite)
+├── docs/                       # Fuente de verdad: OpenAPI, DDL PostgreSQL y tokens de diseño
+├── backend/                    # API REST (Monolito modular con Clean Architecture)
+│   ├── src/
+│   │   ├── main.ts             # Arranque del servidor HTTP (puerto 3000 por defecto)
+│   │   ├── server.ts           # Configuración de Express, CORS, JSON y montaje de rutas /api
+│   │   ├── container.ts        # Composición de dependencias y módulos
+│   │   ├── routes.ts           # Endpoints base (/api/health, /api/saludo)
+│   │   ├── shared/             # Config (.env), conexión/UnitOfWork PostgreSQL, errores y HTTP
+│   │   └── modules/            # Módulos de negocio aislados en 4 capas
+│   └── tests/                  # Pruebas unitarias (tests/unit) e integración (tests/integration)
+└── frontend/                   # SPA React + Vite (Arquitectura modular por feature)
+    └── src/
+        ├── App.tsx             # Enrutamiento principal y protección por roles
+        ├── shared/             # Cliente Axios (/api), AuthContext, layout y Design System
+        └── modules/            # Pantallas, componentes, hooks y servicios por módulo
 ```
 
-### Separación de Módulos y `shared`
-* **`shared/` (Transversal)**: Utilidades que todos comparten para no duplicar código.
-  * **Frontend**: Cliente Axios (`/api` con token JWT automático), `AuthContext` (sesión y `data-role`), componentes atómicos del Design System y formateadores.
-  * **Backend**: Conexión PostgreSQL (`pool`), middleware de errores estándar (`openapi.yaml`), lectura de `.env` y clases de error (`AppError`).
-* **`modules/` (Negocio)**: Cada integrante programa dentro de su propia carpeta de módulo de forma aislada:
-  * **Backend**: `domain/` (tipos), `application/` (casos de uso), `infrastructure/` (SQL), `presentation/` (rutas Express).
-  * **Frontend**: `pages/` (pantallas) y `components/` (componentes del módulo).
+### Capas de cada módulo
+* **Backend (`backend/src/modules/<modulo>/`)**:
+  1. `domain/`: Entidades, tipos e interfaces/puertos puros.
+  2. `application/`: Casos de uso y reglas de negocio.
+  3. `infrastructure/`: Repositorios PostgreSQL y adaptadores técnicos.
+  4. `presentation/`: Rutas Express y validación de entrada con Zod.
+  5. `index.ts`: Ensamblaje del módulo y exportación de `routes`.
+* **Frontend (`frontend/src/modules/<modulo>/`)**: organizado en `pages/`, `components/`, `services/`, `hooks/` y `types/`, consumiendo `/api` mediante el cliente Axios con inyección automática de token JWT.
 
 ---
 
-## 👥 2. División de Trabajo (4 Integrantes)
+## 📦 Módulos y Funcionalidades
 
-| Integrante | Módulos Asignados | Backend | Frontend | Roles que Atiende |
-| :--- | :--- | :--- | :--- | :--- |
-| **👤 Integrante 1** | `auth`, `users` | Login JWT, recuperación de clave, CRUD usuarios y middleware `authenticate` | Pantallas de Login, Mi Perfil, Gestión de Usuarios y `<ProtectedRoute />` | **Todos** (Login/Perfil), **Admin** (Usuarios) |
-| **👤 Integrante 2** | `clients`, `technicians`, `catalogs` | CRUD de clientes, sedes, técnicos, disponibilidad y catálogos | Vistas de Clientes, Técnicos, Catálogos y Parámetros | **Admin** (CRUD), **Coordinador** (Consulta), **Técnico** (Disponibilidad) |
-| **👤 Integrante 3** | `requests` *(Core)* | Ciclo de vida de solicitudes (estados, SLA, asignación de técnico, evidencias) | Crear solicitud (Cliente), Bandeja/Asignar (Coordinador) y Atender (Técnico) | **Los 4 Roles** *(Flujo principal)* |
-| **👤 Integrante 4** | `dashboard`, `notifications`, `audit` | Consultas analíticas (KPIs), endpoints de notificaciones y logs de auditoría | Dashboards con Recharts por rol, campanita de notificaciones y tabla de auditoría | **Admin**, **Coordinador**, **Técnico** |
-
----
-
-## 🚀 3. Instalación y Arranque Rápido
-
-### Requisitos: Node.js 20+ y PostgreSQL 15+
-
-1. **Base de Datos**:
-   * Crear la base `servigest` en PostgreSQL.
-   * Ejecutar el script: `docs/database/db-serviGest.sql`.
-
-2. **Backend**:
-   ```bash
-   cd backend
-   npm install
-   ```
-   *Crear `backend/.env`:*
-   ```env
-   PORT=3000
-   DATABASE_URL=postgresql://postgres:tu_password@localhost:5432/servigest
-   FRONTEND_URL=http://localhost:5173
-   JWT_SECRET=servigest_clave_jwt_2026
-   ```
-   *Iniciar:*
-   ```bash
-   npm run dev
-   # Corriendo en http://localhost:3000 (verificar salud en /api/health)
-   ```
-
-3. **Frontend**:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   # Corriendo en http://localhost:5173
-   ```
+| Módulo | Estado | Funcionalidades principales |
+| :--- | :--- | :--- |
+| **`auth`** | Implementado | Login JWT (`POST /api/auth/login`), perfil de usuario, cambio y recuperación/restablecimiento de contraseña, middleware `authenticate`. |
+| **`users`** | Implementado | CRUD de usuarios internos (`ADMIN` y `COORDINADOR`), gestión exclusiva del rol `ADMIN`. |
+| **`requests`** *(Core)* | Implementado | Ciclo de vida de solicitudes: creación, listado con filtros, aprobación/priorización, asignación a técnicos, cambio de estado, historial, comentarios y evidencias adjuntas. |
+| **`clients`** | En progreso / Planificado | Gestión de empresas clientes y sus sedes físicas (CRUD para `ADMIN`, consulta para `COORDINADOR`). |
+| **`technicians`** | En progreso / Planificado | Ficha de técnicos, especialidades, carga activa y disponibilidad. |
+| **`catalogs`** | En progreso / Planificado | Catálogos de especialidades, categorías de averías, prioridades con SLA y parámetros operativos. |
+| **`dashboard`** | En progreso / Planificado | KPIs de cumplimiento de SLA, carga por técnico y gráficos por rol. |
+| **`notifications`** | En progreso / Planificado | Notificaciones de eventos en solicitudes. |
+| **`audit`** | En progreso / Planificado | Registro inalterable de acciones y eventos del sistema (`ADMIN`). |
 
 ---
 
-## ⚠️ 4. Reglas de Oro para el Equipo
+## 🚀 Instalación en Otra Máquina y Uso
 
-1. **El contrato es `docs/api/openapi.yaml`**: Respeta los nombres de campos y rutas documentados. Si algo debe cambiar, se acuerda primero en equipo y se actualiza el archivo YAML.
-2. **Cero conflictos en Git**: Trabaja siempre en una rama propia (`feature/<tu-modulo>`) y exclusivamente dentro de tus carpetas asignadas en `modules/`.
-3. **Colores automáticos**: Usa `var(--color-accent)` en tus componentes; el Design System pinta el color correcto automáticamente según el rol logueado.
-4. **Verificación antes de Pull Request**: Ejecuta `npm run typecheck` tanto en `backend/` como en `frontend/` para asegurar cero errores de compilación.
+### 1. Requisitos previos
+* **Node.js** `>= 22` y **npm**
+* **PostgreSQL** `15+`
+* **Git**
+
+### 2. Clonar el repositorio
+```bash
+git clone <url-del-repositorio>
+cd proyecto-p1-serviGest
+```
+
+### 3. Configurar la Base de Datos
+1. Crear la base de datos `servigest` en PostgreSQL:
+   ```bash
+   psql -U postgres -c "CREATE DATABASE servigest;"
+   ```
+2. Ejecutar el script de esquema:
+   ```bash
+   psql -U postgres -d servigest -f docs/database/db-serviGest.sql
+   ```
+   > **Nota:** `db-serviGest.sql` crea la estructura de tablas, restricciones, índices y triggers. Para probar el login en una base nueva, asegúrate de cargar los datos semilla de `roles` y `usuarios` (ver sección de credenciales).
+
+### 4. Configurar y levantar el Backend
+```bash
+cd backend
+npm install
+```
+
+Crea el archivo `backend/.env` con las variables de entorno necesarias:
+```env
+PORT=3000
+NODE_ENV=development
+DATABASE_URL=postgresql://postgres:tu_password@localhost:5432/servigest
+FRONTEND_URL=http://localhost:5173
+JWT_SECRET=servigest_clave_jwt_2026
+```
+
+Inicia el servidor en modo desarrollo:
+```bash
+npm run dev
+```
+* API disponible en `http://localhost:3000`
+* Verificar salud y conexión a PostgreSQL en: `GET http://localhost:3000/api/health`
+
+Para compilar y ejecutar en producción:
+```bash
+npm run build
+npm start
+```
+
+### 5. Configurar y levantar el Frontend
+En otra terminal, desde la raíz del proyecto:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+* Aplicación disponible en `http://localhost:5173`
+* En desarrollo, Vite redirige automáticamente las peticiones `/api` hacia `http://localhost:3000` (configurable mediante `VITE_API_PROXY`).
+
+Para compilar y previsualizar el build de producción:
+```bash
+npm run build
+npm run preview
+```
+
+---
+
+## 🧪 Cómo Probar el Proyecto
+
+### Pruebas y verificaciones del Backend
+Desde la carpeta `backend/`:
+```bash
+# Ejecutar toda la suite de pruebas (Vitest)
+npm test
+
+# Solo pruebas unitarias
+npm run test:unit
+
+# Solo pruebas de integración
+npm run test:integration
+
+# Reporte de cobertura
+npm run test:coverage
+
+# Verificación de tipos y linter
+npm run typecheck
+npm run lint
+```
+
+### Pruebas y verificaciones del Frontend
+Desde la carpeta `frontend/`:
+```bash
+# Ejecutar pruebas de componentes y rutas (Vitest + Testing Library)
+npm test
+
+# Verificación de tipos y linter
+npm run typecheck
+npm run lint
+```
+
+---
+
+## 🔑 Credenciales de Prueba
+
+Cuentas definidas en la especificación de la API (`docs/api/openapi.yaml`) para probar los 4 roles del sistema (contraseña común: **`Servigest2026`**):
+
+| Rol | Correo | Contraseña | Alcance principal |
+| :--- | :--- | :--- | :--- |
+| **`ADMIN`** | `admin@servigest.ec` | `Servigest2026` | Gestión de usuarios, configuración global y acceso operativo |
+| **`COORDINADOR`** | `coordinador@servigest.ec` | `Servigest2026` | Bandeja de solicitudes, priorización, aprobación y asignación |
+| **`TECNICO`** | `tecnico@servigest.ec` | `Servigest2026` | Atención de solicitudes asignadas y registro de avances |
+| **`CLIENTE`** | `cliente@servigest.ec` | `Servigest2026` | Creación y seguimiento de solicitudes de su empresa |
