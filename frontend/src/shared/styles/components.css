@@ -351,7 +351,12 @@ select.control {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.tarjeta__cabecera .titulo-tarjeta {
+  white-space: nowrap;
 }
 
 .tarjeta__divisor {
@@ -812,6 +817,19 @@ button.ficha:hover {
 .zona-archivos--deshabilitada {
   cursor: not-allowed;
   opacity: var(--opacity-disabled);
+}
+
+.zona-archivos--compacta {
+  flex-direction: row;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-width: var(--border-width);
+}
+
+.zona-archivos--compacta svg {
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
 }
 
 .zona-archivos__titulo {

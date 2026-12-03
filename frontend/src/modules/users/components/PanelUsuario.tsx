@@ -10,6 +10,7 @@ import { RequisitosPassword, requisitosPassword } from '../../../shared/componen
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
+import { formatDateTime } from '../../../shared/utils/formatters.js';
 
 export type ModoPanel = { modo: 'vacio' } | { modo: 'crear' } | { modo: 'editar'; usuario: Usuario };
 
@@ -142,7 +143,11 @@ function FormularioEditar({ usuario, alCerrar, alGuardar }: Omit<PanelUsuarioPro
   };
 
   return (
-    <Tarjeta titulo="Editar usuario" as="div">
+    <Tarjeta
+      titulo="Editar usuario"
+      as="div"
+      extra={<span className="nota">{usuario.ultimo_acceso ? `Último acceso: ${formatDateTime(usuario.ultimo_acceso)}` : 'Nunca ha ingresado'}</span>}
+    >
       {error && <Aviso tono="error">{error}</Aviso>}
       <form className="pila pila--md" onSubmit={enviar}>
         <Field label="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} required />

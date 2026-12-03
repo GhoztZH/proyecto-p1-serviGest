@@ -9,7 +9,6 @@ import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
-import { formatDateTime } from '../../../shared/utils/formatters.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { PanelUsuario, type ModoPanel } from '../components/PanelUsuario.js';
 
@@ -164,7 +163,6 @@ export const UsuariosPage: React.FC = () => {
                   <th scope="col">Correo de acceso</th>
                   <th scope="col">Rol</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Último acceso</th>
                   <th scope="col">
                     <span className="solo-lectores">Acciones</span>
                   </th>
@@ -173,13 +171,13 @@ export const UsuariosPage: React.FC = () => {
               <tbody>
                 {cargando && !usuarios.length ? (
                   <tr>
-                    <td colSpan={6} className="tabla__vacia">
+                    <td colSpan={5} className="tabla__vacia">
                       Cargando usuarios…
                     </td>
                   </tr>
                 ) : usuarios.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="tabla__vacia">
+                    <td colSpan={5} className="tabla__vacia">
                       No hay usuarios con estos filtros.
                     </td>
                   </tr>
@@ -194,7 +192,6 @@ export const UsuariosPage: React.FC = () => {
                       <td>
                         <Badge tone={u.activo ? 'success' : 'warning'}>{u.activo ? 'Activo' : 'Inactivo'}</Badge>
                       </td>
-                      <td className="texto-tenue">{u.ultimo_acceso ? formatDateTime(u.ultimo_acceso) : 'Nunca'}</td>
                       <td>
                         <button
                           type="button"

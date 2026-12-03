@@ -359,15 +359,15 @@ export function CajaComentario({ solicitudId, alCambiar }: { solicitudId: number
   };
 
   return (
-    <form className="pila pila--sm" onSubmit={enviar}>
+    <div className="pila pila--sm">
       {error && <Aviso tono="error">{error}</Aviso>}
-      <TextAreaField label="Agregar un comentario" ocultarEtiqueta value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} placeholder="Escribe un comentario…" />
-      <div className="fila fila--fin">
-        <Button type="submit" variant="ghost" size="sm" disabled={cargando || texto.trim().length < 2}>
+      <form className="respuesta-cliente" onSubmit={enviar}>
+        <Field label="Agregar un comentario" ocultarEtiqueta value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe un comentario…" />
+        <Button type="submit" variant="ghost" disabled={cargando || texto.trim().length < 2}>
           Comentar
         </Button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }
 

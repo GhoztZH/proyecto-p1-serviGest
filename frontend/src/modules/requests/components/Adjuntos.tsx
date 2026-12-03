@@ -21,8 +21,16 @@ export function motivoRechazo(archivo: File): string | null {
   return null;
 }
 
-/** Zona para arrastrar o elegir archivos. */
-export function ZonaArchivos({ alElegir, deshabilitada = false }: { alElegir: (archivos: File[]) => void; deshabilitada?: boolean }) {
+/** Zona para arrastrar o elegir archivos. La versión compacta (una línea) se usa en el detalle. */
+export function ZonaArchivos({
+  alElegir,
+  deshabilitada = false,
+  compacta = false,
+}: {
+  alElegir: (archivos: File[]) => void;
+  deshabilitada?: boolean;
+  compacta?: boolean;
+}) {
   const entrada = useRef<HTMLInputElement>(null);
   const [sobre, setSobre] = useState(false);
 
@@ -43,7 +51,7 @@ export function ZonaArchivos({ alElegir, deshabilitada = false }: { alElegir: (a
     }
   };
 
-  const clases = ['zona-archivos', sobre && 'zona-archivos--sobre', deshabilitada && 'zona-archivos--deshabilitada'].filter(Boolean).join(' ');
+  const clases = ['zona-archivos', compacta && 'zona-archivos--compacta', sobre && 'zona-archivos--sobre', deshabilitada && 'zona-archivos--deshabilitada'].filter(Boolean).join(' ');
 
   return (
     <>
@@ -62,7 +70,7 @@ export function ZonaArchivos({ alElegir, deshabilitada = false }: { alElegir: (a
         onDrop={soltar}
       >
         <Upload aria-hidden="true" className="texto-tenue" />
-        <span className="zona-archivos__titulo">Arrastra archivos aquí o haz clic para elegirlos</span>
+        <span className="zona-archivos__titulo">{compacta ? 'Adjuntar archivos' : 'Arrastra archivos aquí o haz clic para elegirlos'}</span>
         <span className="nota">JPG, PNG, PDF o TXT · máximo 5 MB cada uno · hasta {MAXIMO_ARCHIVOS} archivos</span>
       </div>
       <input
@@ -154,7 +162,7 @@ export function Adjuntos({
           ))}
         </div>
       )}
-      {puedeAdjuntar && <ZonaArchivos alElegir={(archivos) => void subir(archivos)} deshabilitada={subiendo} />}
+      {puedeAdjuntar && <ZonaArchivos compacta alElegir={(archivos) => void subir(archivos)} deshabilitada={subiendo} />}
     </div>
   );
 }
