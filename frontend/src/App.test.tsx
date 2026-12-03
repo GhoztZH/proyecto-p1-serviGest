@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import App from './App.js';
 
-const mocks = vi.hoisted(() => ({ listarSolicitudes: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listarSolicitudes: vi.fn(), contarSolicitudes: vi.fn() }));
 
 vi.mock('./modules/requests/services/solicitud.service.js', () => ({
-  solicitudService: { listar: mocks.listarSolicitudes },
+  solicitudService: { listar: mocks.listarSolicitudes, contar: mocks.contarSolicitudes },
 }));
 
 const admin = {
@@ -21,6 +21,8 @@ describe('application routes', () => {
   beforeEach(() => {
     localStorage.clear();
     mocks.listarSolicitudes.mockReset();
+    mocks.contarSolicitudes.mockReset();
+    mocks.contarSolicitudes.mockResolvedValue(0);
     window.history.replaceState({}, '', '/requests');
   });
 

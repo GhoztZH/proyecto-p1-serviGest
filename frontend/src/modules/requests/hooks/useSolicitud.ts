@@ -55,21 +55,24 @@ export interface CambioEstado {
 
 /**
  * Ejecuta una operación sobre la solicitud con manejo de errores uniforme.
+ * Devuelve true si terminó bien (y recarga la solicitud) o false si falló.
  */
 export function useCambioSolicitud(alCambiar: () => void) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const ejecutar = useCallback(
-    async (fn: () => Promise<unknown>) => {
+    async (fn: () => Promise<unknown>): Promise<boolean> => {
       setCargando(true);
       setError(null);
       try {
         await fn();
         alCambiar();
+        return true;
       } catch (e: unknown) {
         const err = e as { response?: { data?: { error?: { message?: string } } }; message?: string };
         setError(err?.response?.data?.error?.message ?? err?.message ?? 'Error al realizar la operación');
+        return false;
       } finally {
         setCargando(false);
       }

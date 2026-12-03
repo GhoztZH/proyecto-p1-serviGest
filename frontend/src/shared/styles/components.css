@@ -1056,6 +1056,7 @@ button.ficha:hover {
 .fila { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 .fila--entre { justify-content: space-between; }
 .fila--fin { justify-content: flex-end; }
+.centrado { align-items: center; }
 .rejilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
 .columnas { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-lg); align-items: start; }
 .solo-lectores {

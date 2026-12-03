@@ -1,298 +1,440 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { useAuth } from '../../../shared/context/AuthContext';
+import type { Rol } from '../../../shared/types/api';
+import { ButtonLink } from '../../../shared/components/atoms/Button';
+import { Prioridad } from '../../../shared/components/atoms/Prioridad';
+import { Aviso } from '../../../shared/components/molecules/Aviso';
+import { Pestanas } from '../../../shared/components/molecules/Pestanas';
+import { Paginacion } from '../../../shared/components/molecules/Paginacion';
+import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina';
+import { mensajeDeError } from '../../../shared/utils/errores';
 import { solicitudService } from '../services/solicitud.service';
-import type { FiltroSolicitudes, Solicitud, Pagina } from '../types/solicitud.types';
+import { EstadoBadge, PlazoBadge } from '../components/EstadoSolicitud';
+import type { FiltroSolicitudes, Pagina, Solicitud } from '../types/solicitud.types';
+import '../requests.css';
 
-const NOMBRE_ESTADO: Record<string, string> = {
-  REGISTRADA: 'Registrada',
-  APROBADA: 'Aprobada',
-  ASIGNADA: 'Asignada',
-  EN_PROCESO: 'En proceso',
-  PENDIENTE_INFO: 'Pendiente info',
-  RESUELTA: 'Resuelta',
-  CERRADA: 'Cerrada',
-  CANCELADA: 'Cancelada',
-};
+const POR_PAGINA = 20;
+const ABIERTAS = 'REGISTRADA,APROBADA,ASIGNADA,EN_PROCESO,PENDIENTE_INFO';
 
-const TONO_ESTADO: Record<string, string> = {
-  REGISTRADA: '#f59e0b',
-  APROBADA: '#3b82f6',
-  ASIGNADA: '#8b5cf6',
-  EN_PROCESO: '#06b6d4',
-  PENDIENTE_INFO: '#f97316',
-  RESUELTA: '#10b981',
-  CERRADA: '#6b7280',
-  CANCELADA: '#ef4444',
-};
-
-const NOMBRE_PLAZO: Record<string, string> = {
-  A_TIEMPO: 'A tiempo',
-  POR_VENCER: 'Por vencer',
-  VENCIDA: 'Vencida',
-  CUMPLIDA: 'Cumplida',
-  INCUMPLIDA: 'Incumplida',
-  NO_APLICA: '-',
-};
-
-function formatoFecha(fechaStr: string): string {
-  return new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(fechaStr));
+interface Vista {
+  valor: string;
+  texto: string;
+  estado: string;
 }
 
-const VISTAS_GESTION = [
+type Columna = 'cliente' | 'sede' | 'tecnico' | 'plazo' | 'creada' | 'accion';
+
+interface ConfigRol {
+  titulo: string;
+  subtitulo: (total: number | null) => string;
+  /** Pestañas (gestión y técnico) o selector de estado (cliente). */
+  vistas: Vista[];
+  comoSelector?: boolean;
+  vistaInicial: string;
+  columnas: Columna[];
+  ordenInicial?: FiltroSolicitudes['orden'];
+}
+
+const VISTAS_GESTION: Vista[] = [
   { valor: 'aprobar', texto: 'Por aprobar', estado: 'REGISTRADA' },
   { valor: 'curso', texto: 'En curso', estado: 'APROBADA,ASIGNADA,EN_PROCESO' },
-  { valor: 'info', texto: 'Pend. info', estado: 'PENDIENTE_INFO' },
+  { valor: 'info', texto: 'Pendiente de información', estado: 'PENDIENTE_INFO' },
   { valor: 'resueltas', texto: 'Resueltas', estado: 'RESUELTA' },
   { valor: 'cerradas', texto: 'Cerradas', estado: 'CERRADA' },
   { valor: 'todas', texto: 'Todas', estado: '' },
 ];
 
-const VISTAS_TECNICO = [
-  { valor: 'asignadas', texto: 'Asignadas', estado: 'ASIGNADA' },
-  { valor: 'proceso', texto: 'En proceso', estado: 'EN_PROCESO' },
-  { valor: 'info', texto: 'Pend. info', estado: 'PENDIENTE_INFO' },
-  { valor: 'todas', texto: 'Todas', estado: '' },
+/** Configuración por rol: A2 (Admin), CO2 (Coordinador), T2 (Técnico), C1 (Cliente). */
+const CONFIG: Record<Rol, ConfigRol> = {
+  ADMIN: {
+    titulo: 'Solicitudes',
+    subtitulo: () => 'Consulta y auditoría de todo el flujo · aprobar y asignar lo hace el Coordinador',
+    vistas: VISTAS_GESTION,
+    vistaInicial: 'todas',
+    columnas: ['cliente', 'tecnico', 'plazo', 'accion'],
+  },
+  COORDINADOR: {
+    titulo: 'Solicitudes',
+    subtitulo: () => 'Tu cola de trabajo: aprueba, prioriza, asigna y da seguimiento',
+    vistas: VISTAS_GESTION,
+    vistaInicial: 'aprobar',
+    columnas: ['cliente', 'tecnico', 'plazo', 'accion'],
+    ordenInicial: 'vencimiento',
+  },
+  TECNICO: {
+    titulo: 'Mis solicitudes',
+    subtitulo: () => 'Solo se muestran las que tienes asignadas',
+    vistas: [
+      { valor: 'asignadas', texto: 'Asignadas', estado: 'ASIGNADA' },
+      { valor: 'proceso', texto: 'En proceso', estado: 'EN_PROCESO' },
+      { valor: 'info', texto: 'Pendiente de información', estado: 'PENDIENTE_INFO' },
+      { valor: 'resueltas', texto: 'Resueltas', estado: 'RESUELTA,CERRADA' },
+    ],
+    vistaInicial: 'asignadas',
+    columnas: ['cliente', 'plazo'],
+    ordenInicial: 'vencimiento',
+  },
+  CLIENTE: {
+    titulo: 'Mis solicitudes',
+    subtitulo: (total) => (total == null ? 'Todo lo que has pedido y su estado' : `${total} solicitud${total === 1 ? '' : 'es'}`),
+    vistas: [
+      { valor: 'todas', texto: 'Estado: Todos', estado: '' },
+      { valor: 'abiertas', texto: 'Abiertas', estado: ABIERTAS },
+      { valor: 'respuesta', texto: 'Falta tu respuesta', estado: 'PENDIENTE_INFO' },
+      { valor: 'resueltas', texto: 'Resueltas', estado: 'RESUELTA' },
+      { valor: 'cerradas', texto: 'Cerradas', estado: 'CERRADA' },
+      { valor: 'canceladas', texto: 'Canceladas', estado: 'CANCELADA' },
+    ],
+    comoSelector: true,
+    vistaInicial: 'todas',
+    columnas: ['sede', 'creada'],
+  },
+};
+
+const PRIORIDADES = [
+  { codigo: 'CRITICA', texto: 'Crítica' },
+  { codigo: 'ALTA', texto: 'Alta' },
+  { codigo: 'MEDIA', texto: 'Media' },
+  { codigo: 'BAJA', texto: 'Baja' },
 ];
 
-const VISTAS_CLIENTE = [
-  { valor: 'abiertas', texto: 'Abiertas', estado: 'REGISTRADA,APROBADA,ASIGNADA,EN_PROCESO,PENDIENTE_INFO' },
-  { valor: 'resueltas', texto: 'Resueltas', estado: 'RESUELTA,CERRADA' },
-  { valor: 'todas', texto: 'Todas', estado: '' },
-];
+function formatoFecha(fecha: string): string {
+  return new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(fecha));
+}
+
+/** Avisos de la cabecera: lo que requiere atención del coordinador o del cliente. */
+interface Pendientes {
+  porAprobar?: number;
+  criticasPorAprobar?: number;
+  esperandoCliente?: Solicitud[];
+  totalEsperandoCliente?: number;
+}
 
 export function SolicitudesPage() {
   const { role } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const config = CONFIG[role ?? 'CLIENTE'];
+
+  const vistaActual = searchParams.get('vista') ?? config.vistaInicial;
+  const vista = config.vistas.find((v) => v.valor === vistaActual) ?? config.vistas[0]!;
+  const paginaActual = Math.max(Number(searchParams.get('page') ?? '1') || 1, 1);
+
+  const [q, setQ] = useState('');
+  const [qAplicada, setQAplicada] = useState('');
+  const [prioridad, setPrioridad] = useState('');
+  const [orden, setOrden] = useState<FiltroSolicitudes['orden'] | ''>(config.ordenInicial ?? '');
 
   const [pagina, setPagina] = useState<Pagina<Solicitud> | null>(null);
-  const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [q, setQ] = useState(searchParams.get('q') ?? '');
-
-  const vistas = role === 'TECNICO' ? VISTAS_TECNICO : role === 'CLIENTE' ? VISTAS_CLIENTE : VISTAS_GESTION;
-  const vistaActual = searchParams.get('vista') ?? vistas[0]?.valor ?? 'todas';
-  const estadoFiltro = vistas.find((v) => v.valor === vistaActual)?.estado ?? '';
-  const paginaActual = Number(searchParams.get('page') ?? '1');
-
-  const filtro: FiltroSolicitudes = {
-    page: paginaActual,
-    limit: 20,
-    estado: estadoFiltro || undefined,
-    q: q || undefined,
-  };
+  const [contadores, setContadores] = useState<Record<string, number>>({});
+  const [pendientes, setPendientes] = useState<Pendientes>({});
 
   useEffect(() => {
-    setCargando(true);
-    setError(null);
-    solicitudService
-      .listar(filtro)
-      .then(setPagina)
-      .catch((e) => setError(e?.response?.data?.error?.message ?? e?.message ?? 'Error al cargar'))
-      .finally(() => setCargando(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vistaActual, paginaActual, q]);
+    const t = setTimeout(() => setQAplicada(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
 
-  const cambiarVista = (valor: string) => {
-    setSearchParams({ vista: valor });
-    setPagina(null);
+  // Página actual de resultados.
+  useEffect(() => {
+    let vigente = true;
+    solicitudService
+      .listar({
+        page: paginaActual,
+        limit: POR_PAGINA,
+        estado: vista.estado || undefined,
+        q: qAplicada || undefined,
+        prioridad: prioridad || undefined,
+        orden: orden || undefined,
+      })
+      .then((p) => {
+        if (vigente) {
+          setPagina(p);
+          setError(null);
+        }
+      })
+      .catch((e) => {
+        if (vigente) setError(mensajeDeError(e, 'No se pudieron cargar las solicitudes'));
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [vista.estado, paginaActual, qAplicada, prioridad, orden]);
+
+  // Contadores de las pestañas y avisos de la cabecera.
+  useEffect(() => {
+    let vigente = true;
+    const contar = (estado: string, extra: FiltroSolicitudes = {}) =>
+      solicitudService.contar({ estado: estado || undefined, ...extra }).catch(() => null);
+
+    if (!config.comoSelector) {
+      Promise.all(config.vistas.map((v) => contar(v.estado))).then((totales) => {
+        if (!vigente) return;
+        const mapa: Record<string, number> = {};
+        config.vistas.forEach((v, i) => {
+          const total = totales[i];
+          if (typeof total === 'number') mapa[v.valor] = total;
+        });
+        setContadores(mapa);
+      });
+    }
+
+    if (role === 'COORDINADOR') {
+      Promise.all([contar('REGISTRADA'), contar('REGISTRADA', { prioridad: 'CRITICA' })]).then(([porAprobar, criticas]) => {
+        if (vigente) setPendientes({ porAprobar: porAprobar ?? 0, criticasPorAprobar: criticas ?? 0 });
+      });
+    }
+
+    if (role === 'CLIENTE') {
+      solicitudService
+        .listar({ estado: 'PENDIENTE_INFO', limit: 3, page: 1 })
+        .then((p) => {
+          if (vigente) setPendientes({ esperandoCliente: p.data, totalEsperandoCliente: p.meta.total });
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      vigente = false;
+    };
+  }, [role, config]);
+
+  const cambiarVista = (valor: string) => setSearchParams({ vista: valor });
+  const cambiarPagina = (p: number) => setSearchParams({ vista: vistaActual, page: String(p) });
+  const reiniciarPagina = () => {
+    if (paginaActual !== 1) setSearchParams({ vista: vistaActual });
   };
 
+  const total = pagina?.meta.total ?? null;
+  const columnas = new Set(config.columnas);
+  const totalColumnas = 4 + columnas.size;
+  const cargando = !pagina && !error;
+
+  const textoAccion = (s: Solicitud) => (role === 'COORDINADOR' && (s.estado === 'REGISTRADA' || s.estado === 'APROBADA') ? 'Revisar' : 'Ver');
+
   return (
-    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
-      {/* Encabezado */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div>
-          <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0, color: 'var(--color-text, #111827)' }}>
-            {role === 'CLIENTE' ? 'Mis solicitudes' : role === 'TECNICO' ? 'Mis asignaciones' : role === 'COORDINADOR' ? 'Bandeja de trabajo' : 'Solicitudes'}
-          </h1>
-          {pagina && (
-            <p style={{ fontSize: '12px', color: 'var(--color-text-muted, #9ca3af)', margin: '4px 0 0' }}>
-              {pagina.meta.total} solicitudes en total
-            </p>
-          )}
-        </div>
-        {role === 'CLIENTE' && (
-          <Link
-            to="/requests/new"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 16px',
-              backgroundColor: 'var(--color-accent, #3b82f6)',
-              color: '#fff',
-              borderRadius: '8px',
-              textDecoration: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-            }}
-          >
-            + Nueva solicitud
-          </Link>
-        )}
-      </div>
+    <>
+      <EncabezadoPagina
+        titulo={config.titulo}
+        subtitulo={config.subtitulo(role === 'CLIENTE' ? total : null)}
+        acciones={
+          role === 'CLIENTE' ? (
+            <ButtonLink to="/requests/new">+ Nueva solicitud</ButtonLink>
+          ) : undefined
+        }
+      />
 
-      {/* Pestañas */}
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '16px', borderBottom: '1px solid var(--color-border, #e5e7eb)', paddingBottom: '0' }}>
-        {vistas.map((v) => (
-          <button
-            key={v.valor}
-            type="button"
-            onClick={() => cambiarVista(v.valor)}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: vistaActual === v.valor ? 600 : 400,
-              color: vistaActual === v.valor ? 'var(--color-accent, #3b82f6)' : 'var(--color-text-muted, #6b7280)',
-              backgroundColor: 'transparent',
-              border: 'none',
-              borderBottom: vistaActual === v.valor ? '2px solid var(--color-accent, #3b82f6)' : '2px solid transparent',
-              cursor: 'pointer',
-              marginBottom: '-1px',
-            }}
-          >
-            {v.texto}
-          </button>
-        ))}
-      </div>
+      {role === 'COORDINADOR' && (pendientes.porAprobar ?? 0) > 0 && (
+        <Aviso tono="alerta" titulo={`${pendientes.porAprobar} solicitud${pendientes.porAprobar === 1 ? ' espera' : 'es esperan'} aprobación`}>
+          {(pendientes.criticasPorAprobar ?? 0) > 0
+            ? `${pendientes.criticasPorAprobar} ${pendientes.criticasPorAprobar === 1 ? 'es crítica' : 'son críticas'}. Revísalas primero.`
+            : 'Revísalas en la pestaña "Por aprobar", ordenadas por plazo.'}
+        </Aviso>
+      )}
 
-      {/* Buscador */}
-      <div style={{ marginBottom: '16px' }}>
-        <input
-          type="search"
-          placeholder="Buscar por código o título..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          style={{
-            width: '100%',
-            maxWidth: '400px',
-            padding: '8px 12px',
-            border: '1px solid var(--color-border, #e5e7eb)',
-            borderRadius: '8px',
-            fontSize: '13px',
-            outline: 'none',
-          }}
+      {role === 'CLIENTE' && pendientes.esperandoCliente?.[0] && (
+        <Aviso
+          tono="alerta"
+          titulo={
+            (pendientes.totalEsperandoCliente ?? 1) === 1
+              ? 'Una solicitud necesita tu respuesta'
+              : `${pendientes.totalEsperandoCliente} solicitudes necesitan tu respuesta`
+          }
+          accion={
+            <ButtonLink to={`/requests/${pendientes.esperandoCliente[0].id}`} variant="secondary">
+              Responder ahora
+            </ButtonLink>
+          }
+        >
+          {pendientes.esperandoCliente[0].codigo} espera que respondas lo que pidió el técnico.
+        </Aviso>
+      )}
+
+      {!config.comoSelector && (
+        <Pestanas
+          etiqueta="Estado de las solicitudes"
+          activa={vista.valor}
+          alCambiar={cambiarVista}
+          pestanas={config.vistas.map((v) => ({ valor: v.valor, texto: v.texto, contador: contadores[v.valor] ?? null }))}
         />
+      )}
+
+      <div className="filtros">
+        <div className="filtros__buscar">
+          <Search aria-hidden="true" />
+          <label htmlFor="buscar-solicitudes" className="solo-lectores">
+            Buscar solicitudes
+          </label>
+          <input
+            id="buscar-solicitudes"
+            type="search"
+            className="control"
+            placeholder="Buscar por código o título…"
+            value={q}
+            onChange={(e) => {
+              reiniciarPagina();
+              setQ(e.target.value);
+            }}
+          />
+        </div>
+        {config.comoSelector && (
+          <select className="control" aria-label="Filtrar por estado" value={vista.valor} onChange={(e) => cambiarVista(e.target.value)}>
+            {config.vistas.map((v) => (
+              <option key={v.valor} value={v.valor}>
+                {v.texto}
+              </option>
+            ))}
+          </select>
+        )}
+        <select
+          className="control"
+          aria-label="Filtrar por prioridad"
+          value={prioridad}
+          onChange={(e) => {
+            reiniciarPagina();
+            setPrioridad(e.target.value);
+          }}
+        >
+          <option value="">Prioridad: Todas</option>
+          {PRIORIDADES.map((p) => (
+            <option key={p.codigo} value={p.codigo}>
+              {p.texto}
+            </option>
+          ))}
+        </select>
+        <select
+          className="control"
+          aria-label="Ordenar"
+          value={orden}
+          onChange={(e) => {
+            reiniciarPagina();
+            setOrden(e.target.value as FiltroSolicitudes['orden'] | '');
+          }}
+        >
+          <option value="">Ordenar: Recientes</option>
+          <option value="vencimiento">Ordenar: Plazo</option>
+          <option value="prioridad">Ordenar: Prioridad</option>
+          <option value="antiguas">Ordenar: Antiguas</option>
+        </select>
       </div>
 
-      {/* Estado de carga / error */}
-      {error && (
-        <div style={{ padding: '12px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#dc2626', fontSize: '13px', marginBottom: '16px' }}>
-          {error}
-        </div>
-      )}
+      {error && <Aviso tono="error" titulo="Error al cargar">{error}</Aviso>}
 
-      {cargando && (
-        <div style={{ textAlign: 'center', padding: '48px', color: 'var(--color-text-muted, #9ca3af)' }}>
-          Cargando solicitudes...
-        </div>
-      )}
-
-      {/* Tabla de solicitudes */}
-      {!cargando && pagina && (
-        <>
-          {pagina.data.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px', color: 'var(--color-text-muted, #9ca3af)' }}>
-              <div style={{ fontSize: '32px', marginBottom: '8px' }}>📋</div>
-              <div>No hay solicitudes en esta sección</div>
-              {role === 'CLIENTE' && (
-                <Link to="/requests/new" style={{ color: 'var(--color-accent, #3b82f6)', textDecoration: 'none', fontSize: '13px', marginTop: '8px', display: 'inline-block' }}>
-                  Crear la primera solicitud
-                </Link>
+      <div className="tabla-contenedor">
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Título</th>
+              {columnas.has('cliente') && <th scope="col">Cliente · Sede</th>}
+              {columnas.has('sede') && <th scope="col">Sede</th>}
+              {role === 'CLIENTE' ? (
+                <>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Prioridad</th>
+                </>
+              ) : (
+                <>
+                  <th scope="col">Prioridad</th>
+                  <th scope="col">Estado</th>
+                </>
               )}
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {pagina.data.map((s) => (
-                <div
-                  key={s.id}
-                  onClick={() => navigate(`/requests/${s.id}`)}
-                  style={{
-                    padding: '16px',
-                    backgroundColor: 'var(--color-surface, #fff)',
-                    border: '1px solid var(--color-border, #e5e7eb)',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    transition: 'box-shadow 120ms ease',
-                    display: 'grid',
-                    gridTemplateColumns: '1fr auto',
-                    gap: '8px',
-                    alignItems: 'start',
-                  }}
-                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.boxShadow = '0 1px 6px rgba(0,0,0,0.08)')}
-                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.boxShadow = 'none')}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-text-muted, #9ca3af)' }}>{s.codigo}</span>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          padding: '2px 8px',
-                          borderRadius: '9999px',
-                          fontSize: '10px',
-                          fontWeight: 600,
-                          backgroundColor: `${TONO_ESTADO[s.estado]}20`,
-                          color: TONO_ESTADO[s.estado],
-                        }}
-                      >
-                        {NOMBRE_ESTADO[s.estado] ?? s.estado}
-                      </span>
-                      <span style={{ fontSize: '11px', color: 'var(--color-text-muted, #9ca3af)' }}>{s.categoria_nombre}</span>
-                    </div>
-                    <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text, #111827)', marginBottom: '4px' }}>{s.titulo}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #6b7280)' }}>
+              {columnas.has('tecnico') && <th scope="col">Técnico</th>}
+              {columnas.has('plazo') && <th scope="col">Plazo</th>}
+              {columnas.has('creada') && <th scope="col">Creada</th>}
+              {columnas.has('accion') && (
+                <th scope="col">
+                  <span className="solo-lectores">Acciones</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {cargando ? (
+              <tr>
+                <td colSpan={totalColumnas} className="tabla__vacia">
+                  Cargando solicitudes…
+                </td>
+              </tr>
+            ) : !pagina?.data.length ? (
+              <tr>
+                <td colSpan={totalColumnas} className="tabla__vacia">
+                  <div className="pila pila--sm centrado">
+                    <span>No hay solicitudes en esta vista.</span>
+                    {role === 'CLIENTE' && (
+                      <Link className="enlace" to="/requests/new">
+                        Crear una solicitud
+                      </Link>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              pagina.data.map((s) => (
+                <tr key={s.id} className="tabla__fila--interactiva" onClick={() => navigate(`/requests/${s.id}`)}>
+                  <td className="tabla__codigo">{s.codigo}</td>
+                  <td className="tabla__principal">
+                    <Link to={`/requests/${s.id}`} className="tabla__enlace" onClick={(e) => e.stopPropagation()}>
+                      {s.titulo}
+                    </Link>
+                  </td>
+                  {columnas.has('cliente') && (
+                    <td>
                       {s.cliente_nombre} · {s.sede_nombre}
-                      {s.tecnico_nombre && ` · Técnico: ${s.tecnico_nombre}`}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 500,
-                        color: s.estado_plazo === 'VENCIDA' || s.estado_plazo === 'INCUMPLIDA' ? '#ef4444' : s.estado_plazo === 'POR_VENCER' ? '#f97316' : '#6b7280',
-                      }}
-                    >
-                      {NOMBRE_PLAZO[s.estado_plazo] ?? ''}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #9ca3af)', marginTop: '2px' }}>
-                      Límite: {formatoFecha(s.fecha_limite)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                    </td>
+                  )}
+                  {columnas.has('sede') && <td>{s.sede_nombre}</td>}
+                  {role === 'CLIENTE' ? (
+                    <>
+                      <td>
+                        <EstadoBadge estado={s.estado} rol={role} />
+                      </td>
+                      <td>
+                        <Prioridad codigo={s.prioridad} />
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td>
+                        <Prioridad codigo={s.prioridad} />
+                      </td>
+                      <td>
+                        <EstadoBadge estado={s.estado} rol={role} />
+                      </td>
+                    </>
+                  )}
+                  {columnas.has('tecnico') && <td className={s.tecnico_nombre ? undefined : 'texto-tenue'}>{s.tecnico_nombre ?? 'Sin asignar'}</td>}
+                  {columnas.has('plazo') && (
+                    <td>
+                      <PlazoBadge solicitud={s} />
+                    </td>
+                  )}
+                  {columnas.has('creada') && <td className="texto-tenue">{formatoFecha(s.created_at)}</td>}
+                  {columnas.has('accion') && (
+                    <td>
+                      <Link to={`/requests/${s.id}`} className="enlace" onClick={(e) => e.stopPropagation()} aria-label={`${textoAccion(s)} ${s.codigo}`}>
+                        {textoAccion(s)}
+                      </Link>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-          {/* Paginación */}
-          {pagina.meta.totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '24px' }}>
-              {Array.from({ length: pagina.meta.totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setSearchParams({ vista: vistaActual, page: String(p) })}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-border, #e5e7eb)',
-                    backgroundColor: p === paginaActual ? 'var(--color-accent, #3b82f6)' : 'var(--color-surface, #fff)',
-                    color: p === paginaActual ? '#fff' : 'var(--color-text, #374151)',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+      {pagina && pagina.meta.total > 0 && (
+        <Paginacion
+          pagina={paginaActual}
+          totalPaginas={Math.max(pagina.meta.totalPages, 1)}
+          mostrando={pagina.data.length}
+          total={pagina.meta.total}
+          alCambiar={cambiarPagina}
+        />
       )}
-    </div>
+    </>
   );
 }
