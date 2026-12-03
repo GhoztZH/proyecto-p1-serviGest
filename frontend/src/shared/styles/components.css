@@ -309,6 +309,32 @@ select.control {
   pointer-events: none;
 }
 
+/* ---------- Requisitos de contraseña ---------- */
+.requisitos {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs) var(--space-md);
+}
+
+.requisitos__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-nota-size);
+  color: var(--color-text-muted);
+}
+
+.requisitos__item svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.requisitos__item--ok {
+  color: var(--color-success);
+}
+
 /* ---------- Tarjeta ---------- */
 .tarjeta {
   background-color: var(--color-surface);
@@ -960,6 +986,17 @@ button.ficha:hover {
 }
 
 /* ---------- Panel lateral (Formulario lateral) ---------- */
+.con-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-lg);
+}
+
+.con-panel__principal {
+  flex: 1;
+  min-width: 0;
+}
+
 .panel-lateral {
   position: sticky;
   top: var(--space-xl);
@@ -1032,6 +1069,7 @@ button.ficha:hover {
 
 @media (max-width: 1024px) {
   .columnas { grid-template-columns: minmax(0, 1fr); }
+  .con-panel { flex-direction: column; align-items: stretch; }
   .panel-lateral { position: static; width: 100%; }
 }
 

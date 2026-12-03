@@ -12,7 +12,7 @@ import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { authService } from '../services/auth.service.js';
-import { RequisitosPassword, requisitosPassword } from '../components/RequisitosPassword.js';
+import { RequisitosPassword, requisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
 import '../auth.css';
 
 /** Qué puede hacer cada rol (A3 · CO8 · T5 · C5, tarjeta "Rol y permisos"). */

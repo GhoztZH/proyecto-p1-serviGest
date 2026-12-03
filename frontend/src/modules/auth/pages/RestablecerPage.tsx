@@ -7,7 +7,7 @@ import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { authService } from '../services/auth.service.js';
 import { AccesoLayout } from '../components/AccesoLayout.js';
-import { RequisitosPassword, requisitosPassword } from '../components/RequisitosPassword.js';
+import { RequisitosPassword, requisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
 
 /** Restablecer contraseña con el token recibido por correo. */
 export const RestablecerPage: React.FC = () => {
