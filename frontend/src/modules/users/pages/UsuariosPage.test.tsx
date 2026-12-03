@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { UsuariosPage } from './UsuariosPage.js';
 
 const mocks = vi.hoisted(() => ({ listar: vi.fn(), crear: vi.fn() }));
@@ -29,7 +30,11 @@ describe('user management page', () => {
   });
 
   it('loads accounts and submits a new internal user through the service', async () => {
-    render(<UsuariosPage />);
+    render(
+      <MemoryRouter>
+        <UsuariosPage />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByText('admin@example.test')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Nuevo usuario' }));
@@ -47,6 +52,6 @@ describe('user management page', () => {
         rol: 'COORDINADOR',
       }),
     );
-    expect(mocks.listar).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(mocks.listar).toHaveBeenCalledTimes(2));
   });
 });

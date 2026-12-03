@@ -153,3 +153,46 @@ Cómo usar el sistema de diseño (ver `design-system.md`) sin romper la consiste
 - [ ] Tabla con el estilo estándar (sin bordes en el encabezado, enlaces subrayados).
 - [ ] Contraste y estados verificados.
 - [ ] Menú lateral con el ítem activo correcto.
+
+---
+
+## 10. Reglas de implementación (código)
+
+Estas reglas aplican a todo el frontend. Los componentes y las clases están en `design-system.md`, sección 8.
+
+1. **Usa el componente antes que el marcado.** Si existe `Button`, `Aviso`, `Tarjeta`, `Pestanas` o `Paginacion`, úsalo. No copies su HTML con estilos.
+2. **Estilos sin valores fijos.** Ningún color, tamaño, radio, sombra ni duración escrito a mano. Todo sale de `var(--…)` de `tokens.css`. Si un valor no existe como token, es una señal para crear el token en Figma, no para escribir un número suelto.
+3. **Sin estilos en línea.** Solo se permite el valor dinámico de la sección 8.5 de `design-system.md`. Para espacios y alineaciones, usa las utilidades `.pila`, `.fila`, `.rejilla-2`, `.columnas`, `.centrado`.
+4. **Estilos de módulo en su carpeta.** Un módulo puede tener `modules/<modulo>/<modulo>.css`, importado desde su página. Solo puede usar tokens. Si la clase sirve a más de un módulo, va a `shared/styles/components.css`.
+5. **Un solo botón primario por bloque.** Lo que rechaza o cancela usa `variant="danger"`; lo que pide un paso intermedio usa `secondary`; lo que cancela sin consecuencias usa `ghost`.
+6. **Confirmaciones dentro de la pantalla.** No uses `alert()`, `confirm()` ni `prompt()`. Una confirmación es un `Aviso` con dos botones (ver `CancelarCliente`). Un motivo se pide con `TextAreaField`.
+7. **Errores de la API.** Muéstralos con `<Aviso tono="error">` usando `mensajeDeError(err, 'texto por defecto')`. Si la API devuelve errores por campo (`error.details`), pásalos a `erroresDeCampos(err)` y muéstralos en cada `Field`.
+8. **Estados con texto.** Un estado siempre lleva texto además del color: `Badge`, `Prioridad` con barras, o `Aviso` con icono.
+9. **Carga y vacío.** Una tabla en carga muestra "Cargando…" dentro de la tabla; sin resultados, `.tabla__vacia` con un mensaje y, si aplica, una acción.
+10. **Miga de pan.** Se arma desde el menú. Una pantalla de detalle la completa con `useMigas`.
+11. **Accesibilidad mínima.** Cada control tiene etiqueta visible o `solo-lectores`. Los iconos sin texto llevan `aria-label`. La navegación actual usa `aria-current`. Los interruptores usan `role="switch"`.
+12. **Movimiento.** Las transiciones usan `--duration-*` y `--easing-*`. `prefers-reduced-motion` ya está cubierto en `app.css`.
+
+---
+
+## 11. Marcadores para datos que aún no existen
+
+Cuando un elemento del diseño no tiene datos en la API, no lo simules.
+
+- Usa `<Marcador titulo="…" />` con una explicación de qué falta y de quién depende. Ejemplo: `titulo="Contador de notificaciones: módulo notifications (Integrante 4)"`.
+- No pongas cifras de ejemplo en pantallas de producción. Los valores de ejemplo solo viven en Figma.
+- Si el diseño muestra una acción que la API no permite (por ejemplo, "Exportar"), omítela y registra el pendiente en `design-system.md`, sección 10.
+- Cuando el endpoint llegue, reemplaza el marcador por el dato real en el mismo componente. No hace falta rehacer el diseño.
+
+---
+
+## 12. Lista rápida (código)
+
+- [ ] Usa componentes de `shared/components` antes de escribir marcado nuevo.
+- [ ] No hay colores, tamaños ni sombras fijos (`grep` de `#` y `px` fuera de `tokens.css`).
+- [ ] No hay `style={{…}}` salvo el caso de la sección 8.5.
+- [ ] No hay `alert`, `confirm` ni `prompt`.
+- [ ] Los errores de la API se muestran con `Aviso`.
+- [ ] Los datos sin endpoint usan `Marcador`.
+- [ ] La pantalla se probó en claro y oscuro, y con el rol correcto.
+- [ ] El menú lateral marca el ítem activo.

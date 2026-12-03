@@ -1,29 +1,45 @@
 import React from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
-import { Sidebar, type UserRole } from './Sidebar.js';
+import { MigasProvider, useMigasActuales, type Miga } from '../../context/MigasContext.js';
+import { Sidebar } from './Sidebar.js';
 import { Topbar } from './Topbar.js';
+import { itemActivo } from './menu.js';
 
-export const AppLayout: React.FC = () => {
-  const { user } = useAuth();
+/**
+ * Plantilla de pantalla (DS · Plantillas): barra lateral + barra superior + contenido.
+ */
+const Estructura: React.FC = () => {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const migasPagina = useMigasActuales();
 
-  const role: UserRole = (user?.rol ? user.rol.toLowerCase() : 'admin') as UserRole;
+  if (!user) return null;
+
+  const item = itemActivo(user.rol, pathname);
+  const migas: Miga[] = migasPagina ?? (item ? [{ texto: item.texto, ruta: item.ruta }] : []);
+
+  const cerrarSesion = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--color-bg)' }}>
-      <Sidebar
-        currentRole={role}
-        currentPath={location.pathname}
-        onNavigate={(path) => navigate(path)}
-      />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Topbar />
-        <main style={{ flex: 1, padding: 'var(--space-xl, 24px)', maxWidth: '1280px', margin: '0 auto', width: '100%' }}>
+    <div className="app">
+      <Sidebar rol={user.rol} rutaActual={pathname} nombreUsuario={user.nombre} alCerrarSesion={cerrarSesion} />
+      <div className="principal">
+        <Topbar migas={migas} />
+        <main className="contenido">
           <Outlet />
         </main>
       </div>
     </div>
   );
 };
+
+export const AppLayout: React.FC = () => (
+  <MigasProvider>
+    <Estructura />
+  </MigasProvider>
+);

@@ -1,79 +1,47 @@
 import React from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 
 /**
- * Botón base del Sistema de Diseño ServiGest (DS · Átomos · Botón).
+ * Botón del sistema de diseño (DS · Átomos · Botón).
  *
- * Reglas de uso:
- * - Un solo botón Primary por vista o formulario principal.
- * - Primary usa siempre `var(--color-accent)` y `var(--color-accent-ink)`.
- * - Variantes: 'primary' | 'secondary' | 'ghost'.
+ * - primary: acción principal. Uno solo por vista o bloque de formulario.
+ * - secondary: acción alternativa (borde del color del rol).
+ * - ghost: acción de bajo peso (Cancelar, Anterior).
+ * - danger: acción destructiva (Rechazar, Cancelar solicitud).
  */
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost';
-  size?: 'sm' | 'md' | 'lg';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonSize = 'sm' | 'md' | 'lg';
+
+interface EstiloBoton {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Ocupa todo el ancho del contenedor. */
+  bloque?: boolean;
+}
+
+export function clasesBoton({ variant = 'primary', size = 'md', bloque = false }: EstiloBoton, extra?: string): string {
+  return ['btn', `btn--${variant}`, size !== 'md' && `btn--${size}`, bloque && 'btn--bloque', extra]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, EstiloBoton {
   children: React.ReactNode;
 }
 
-export const Button: React.FC<ButtonProps> = ({
-  variant = 'primary',
-  size = 'md',
-  children,
-  style,
-  ...props
-}) => {
-  const getVariantStyles = (): React.CSSProperties => {
-    switch (variant) {
-      case 'primary':
-        return {
-          backgroundColor: 'var(--color-accent)',
-          color: 'var(--color-accent-ink)',
-          border: 'none',
-        };
-      case 'secondary':
-        return {
-          backgroundColor: 'var(--color-surface)',
-          color: 'var(--color-text)',
-          border: 'var(--border-width) solid var(--color-border)',
-        };
-      case 'ghost':
-        return {
-          backgroundColor: 'transparent',
-          color: 'var(--color-text-muted)',
-          border: 'none',
-        };
-    }
-  };
+export const Button: React.FC<ButtonProps> = ({ variant, size, bloque, className, type = 'button', children, ...props }) => (
+  <button type={type} className={clasesBoton({ variant, size, bloque }, className)} {...props}>
+    {children}
+  </button>
+);
 
-  const getSizeStyles = (): React.CSSProperties => {
-    switch (size) {
-      case 'sm':
-        return { height: 'var(--size-control-sm, 32px)', padding: '0 var(--space-sm, 8px)', fontSize: '12px' };
-      case 'lg':
-        return { height: 'var(--size-control-lg, 44px)', padding: '0 var(--space-xl, 24px)', fontSize: '14px' };
-      case 'md':
-      default:
-        return { height: 'var(--size-control-md, 36px)', padding: '0 var(--space-lg, 16px)', fontSize: '13px' };
-    }
-  };
+export interface ButtonLinkProps extends LinkProps, EstiloBoton {
+  children: React.ReactNode;
+}
 
-  return (
-    <button
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 'var(--radius-md, 8px)',
-        fontWeight: 500,
-        transition: 'all var(--duration-fast, 120ms) ease',
-        cursor: props.disabled ? 'not-allowed' : 'pointer',
-        opacity: props.disabled ? 'var(--opacity-disabled, 0.4)' : 1,
-        ...getSizeStyles(),
-        ...getVariantStyles(),
-        ...style,
-      }}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-};
+/** Enlace de navegación con aspecto de botón. */
+export const ButtonLink: React.FC<ButtonLinkProps> = ({ variant, size, bloque, className, children, ...props }) => (
+  <Link className={clasesBoton({ variant, size, bloque }, className)} {...props}>
+    {children}
+  </Link>
+);

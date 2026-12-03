@@ -1,0 +1,106 @@
+/* Estilos propios del módulo requests. Solo tokens. */
+
+.tabla__enlace {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tabla__enlace:hover {
+  text-decoration: underline;
+}
+
+.solicitud__chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.solicitud__descripcion {
+  font-size: var(--text-cuerpo-normal-size);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.solicitud__resolucion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background-color: var(--color-success-soft);
+}
+
+.solicitud__resolucion-titulo {
+  font-size: var(--text-etiqueta-size);
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.plazo__cifra {
+  font-size: var(--text-titulo-seccion-size);
+  font-weight: var(--text-titulo-seccion-weight);
+}
+
+.plazo__cifra--success { color: var(--color-success); }
+.plazo__cifra--warning { color: var(--color-warning); }
+.plazo__cifra--danger { color: var(--color-danger); }
+.plazo__cifra--neutral { color: var(--color-text); }
+
+.pasos-numerados {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.pasos-numerados li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: var(--text-cuerpo-normal-size);
+}
+
+.pasos-numerados__numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-s);
+  height: var(--size-avatar-s);
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--color-accent-soft);
+  font-size: var(--text-etiqueta-size);
+  font-weight: 600;
+}
+
+.respuesta-cliente {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-end;
+}
+
+.respuesta-cliente .campo {
+  flex: 1;
+}
+
+.acciones-par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.opcion__textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.aviso--columna {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-sm);
+}

@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
-import { authService } from '../services/auth.service.js';
+import { useSearchParams } from 'react-router-dom';
+import { LockKeyhole } from 'lucide-react';
 import { Field } from '../../../shared/components/atoms/Field.js';
-import { Button } from '../../../shared/components/atoms/Button.js';
+import { Button, ButtonLink } from '../../../shared/components/atoms/Button.js';
+import { Aviso } from '../../../shared/components/molecules/Aviso.js';
+import { mensajeDeError } from '../../../shared/utils/errores.js';
+import { authService } from '../services/auth.service.js';
+import { AccesoLayout } from '../components/AccesoLayout.js';
+import { RequisitosPassword, requisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
 
+/** Restablecer contraseña con el token recibido por correo. */
 export const RestablecerPage: React.FC = () => {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
@@ -14,133 +20,75 @@ export const RestablecerPage: React.FC = () => {
   const [exito, setExito] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const { cumple } = requisitosPassword(password, repetida);
+
+  const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== repetida) {
-      setError('Las contraseñas no coinciden');
-      return;
-    }
+    if (!cumple) return;
     setError(null);
     setCargando(true);
-
     try {
       await authService.restablecerPassword(token, password);
       setExito(true);
-    } catch (err: any) {
-      setError(err.response?.data?.error?.message ?? 'El enlace no es válido o ha expirado');
+    } catch (err) {
+      setError(mensajeDeError(err, 'El enlace no es válido o ha expirado'));
     } finally {
       setCargando(false);
     }
   };
 
+  if (exito) {
+    return (
+      <AccesoLayout icono={<LockKeyhole aria-hidden="true" />} titulo="Contraseña actualizada">
+        <Aviso tono="correcto" titulo="Listo">
+          Ya puedes ingresar con tu nueva contraseña.
+        </Aviso>
+        <ButtonLink to="/login" size="lg" bloque>
+          Ir a iniciar sesión
+        </ButtonLink>
+      </AccesoLayout>
+    );
+  }
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--color-bg)',
-        padding: 'var(--space-xl, 24px)',
-      }}
+    <AccesoLayout
+      icono={<LockKeyhole aria-hidden="true" />}
+      titulo="Crea una nueva contraseña"
+      subtitulo="La usarás desde ahora para ingresar a ServiGest."
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '420px',
-          backgroundColor: 'var(--color-surface)',
-          padding: 'var(--space-2xl, 32px)',
-          borderRadius: 'var(--radius-lg, 12px)',
-          border: 'var(--border-width) solid var(--color-border)',
-        }}
-      >
-        <h1 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--color-text)', marginBottom: '8px' }}>
-          Nueva contraseña
-        </h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginBottom: '24px' }}>
-          Mínimo 8 caracteres, al menos una letra y un número.
-        </p>
+      {!token && (
+        <Aviso tono="alerta" titulo="Falta el enlace de restablecimiento">
+          Abre el enlace que te enviamos por correo o solicita uno nuevo desde "¿Olvidaste tu contraseña?".
+        </Aviso>
+      )}
+      {error && <Aviso tono="error" titulo="No se pudo cambiar la contraseña">{error}</Aviso>}
 
-        {error && (
-          <div
-            style={{
-              padding: '12px',
-              backgroundColor: 'var(--color-danger-soft)',
-              color: 'var(--color-danger)',
-              borderRadius: '8px',
-              fontSize: '12px',
-              marginBottom: '16px',
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        {exito ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div
-              style={{
-                padding: '12px',
-                backgroundColor: 'var(--color-success-soft)',
-                color: 'var(--color-success)',
-                borderRadius: '8px',
-                fontSize: '13px',
-              }}
-            >
-              ¡Contraseña actualizada con éxito! Ya puedes ingresar con tu nueva credencial.
-            </div>
-            <Link to="/login" style={{ fontSize: '13px', textAlign: 'center', color: 'var(--color-accent)' }}>
-              Ir a iniciar sesión
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            {!token && (
-              <div
-                style={{
-                  padding: '12px',
-                  backgroundColor: 'var(--color-warning-soft)',
-                  color: 'var(--color-warning)',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                  marginBottom: '16px',
-                }}
-              >
-                No se proporcionó un token de restablecimiento. Solicita uno desde "Olvidé mi contraseña".
-              </div>
-            )}
-
-            <Field
-              label="Nueva contraseña"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoFocus
-              placeholder="••••••••"
-            />
-
-            <Field
-              label="Confirmar contraseña"
-              type="password"
-              value={repetida}
-              onChange={(e) => setRepetida(e.target.value)}
-              required
-              placeholder="••••••••"
-            />
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={cargando || !token || !password || password !== repetida}
-              style={{ width: '100%' }}
-            >
-              {cargando ? 'Guardando…' : 'Guardar contraseña'}
-            </Button>
-          </form>
-        )}
-      </div>
-    </div>
+      <form className="pila" onSubmit={enviar}>
+        <Field
+          label="Nueva contraseña"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          autoFocus
+        />
+        <Field
+          label="Confirmar contraseña"
+          type="password"
+          autoComplete="new-password"
+          value={repetida}
+          onChange={(e) => setRepetida(e.target.value)}
+          required
+        />
+        <RequisitosPassword password={password} confirmacion={repetida} />
+        <Button type="submit" size="lg" bloque disabled={cargando || !token || !cumple}>
+          {cargando ? 'Guardando…' : 'Guardar contraseña'}
+        </Button>
+        <ButtonLink to="/recuperar" variant="ghost" size="lg" bloque>
+          Solicitar otro enlace
+        </ButtonLink>
+      </form>
+    </AccesoLayout>
   );
 };

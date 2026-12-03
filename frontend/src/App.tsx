@@ -3,76 +3,56 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './shared/context/AuthContext.js';
 import { AppLayout } from './shared/components/layout/AppLayout.js';
 import { RutaProtegida } from './shared/components/layout/RutaProtegida.js';
+import { ModuloPendiente } from './shared/components/organisms/ModuloPendiente.js';
 
-// Vistas implementadas por Integrante 1
+// Integrante 1: acceso, perfil y usuarios
 import { LoginPage } from './modules/auth/pages/LoginPage.js';
 import { RecuperarPage } from './modules/auth/pages/RecuperarPage.js';
 import { RestablecerPage } from './modules/auth/pages/RestablecerPage.js';
 import { PerfilPage } from './modules/auth/pages/PerfilPage.js';
 import { UsuariosPage } from './modules/users/pages/UsuariosPage.js';
+// Integrante 3: solicitudes
 import { NuevaSolicitudPage } from './modules/requests/pages/NuevaSolicitudPage.js';
 import { SolicitudDetallePage } from './modules/requests/pages/SolicitudDetallePage.js';
 import { SolicitudesPage } from './modules/requests/pages/SolicitudesPage.js';
 
-/** Redirección inteligente al inicio correspondiente por rol */
+/** Redirección al inicio correspondiente por rol */
 const RedireccionInicio: React.FC = () => {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
   if (user.rol === 'ADMIN') return <Navigate to="/users" replace />;
-  if (user.rol === 'COORDINADOR') return <Navigate to="/requests" replace />;
-  if (user.rol === 'TECNICO') return <Navigate to="/requests" replace />;
   return <Navigate to="/requests" replace />;
 };
 
-/** Componente placeholder para módulos asignados a los demás compañeros */
-const ModuloPlaceholder: React.FC<{ modulo: string; integrante: number; descripcion: string }> = ({
-  modulo,
-  integrante,
-  descripcion,
-}) => (
-  <div
-    style={{
-      backgroundColor: 'var(--color-surface)',
-      padding: '32px',
-      borderRadius: '12px',
-      border: '1px dashed var(--color-border)',
-      textAlign: 'center',
-      maxWidth: '600px',
-      margin: '40px auto',
-    }}
-  >
-    <div style={{ fontSize: '32px', marginBottom: '12px' }}>🚧</div>
-    <h2 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Módulo: {modulo}</h2>
-    <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', marginBottom: '16px' }}>
-      {descripcion}
-    </p>
-    <div
-      style={{
-        display: 'inline-block',
-        padding: '6px 12px',
-        backgroundColor: 'var(--color-accent-soft)',
-        color: 'var(--color-accent)',
-        borderRadius: '20px',
-        fontSize: '12px',
-        fontWeight: 600,
-      }}
-    >
-      Asignado a: Integrante {integrante}
-    </div>
-  </div>
-);
+/**
+ * Pantallas pendientes de otros integrantes. Al integrar un módulo, reemplaza su
+ * `element` por la página real y conserva la ruta (el menú lateral ya apunta a ella).
+ */
+const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas?: string; integrante?: number }[] = [
+  { ruta: '/clients', titulo: 'Clientes y sedes', descripcion: 'Empresas atendidas y sus sedes (CRUD del Administrador, consulta del Coordinador).', pantallas: 'A7 · A8 · CO6', integrante: 2 },
+  { ruta: '/technicians', titulo: 'Técnicos', descripcion: 'Fichas del personal técnico, especialidades y disponibilidad.', pantallas: 'A5 · CO5', integrante: 2 },
+  { ruta: '/catalogs', titulo: 'Catálogos', descripcion: 'Especialidades, categorías de averías y prioridades con su plazo.', pantallas: 'A9', integrante: 2 },
+  { ruta: '/parameters', titulo: 'Parámetros', descripcion: 'Parámetros operativos del sistema.', pantallas: 'A9', integrante: 2 },
+  { ruta: '/dashboard', titulo: 'Dashboard', descripcion: 'Reportes globales, dashboard operativo y panel del técnico.', pantallas: 'A1 · CO1 · T1', integrante: 4 },
+  { ruta: '/workload', titulo: 'Carga del equipo', descripcion: 'Carga activa por técnico (0 a 5 solicitudes activas).', pantallas: 'CO4', integrante: 4 },
+  { ruta: '/audit', titulo: 'Auditoría', descripcion: 'Registro inalterable de auditoría del sistema.', integrante: 4 },
+  { ruta: '/notifications', titulo: 'Notificaciones', descripcion: 'Avisos del rol y panel rápido de la campana.', pantallas: 'A10 · CO7 · T4 · C4', integrante: 4 },
+  { ruta: '/settings', titulo: 'Configuración', descripcion: 'Preferencias personales: apariencia, idioma y avisos.', pantallas: 'A11 · CO9 · T6 · C7' },
+  { ruta: '/help', titulo: 'Ayuda', descripcion: 'Preguntas frecuentes, guías cortas y contacto con soporte.', pantallas: 'C6' },
+  { ruta: '/availability', titulo: 'Disponibilidad', descripcion: 'Disponibilidad del técnico para recibir solicitudes (aún sin diseño en Figma).' },
+];
 
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Rutas Públicas (Integrante 1) */}
+          {/* Rutas públicas */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/recuperar" element={<RecuperarPage />} />
           <Route path="/restablecer" element={<RestablecerPage />} />
 
-          {/* Rutas Protegidas dentro de AppLayout */}
+          {/* Rutas protegidas dentro de la plantilla */}
           <Route
             element={
               <RutaProtegida>
@@ -82,9 +62,8 @@ export function App() {
           >
             <Route path="/" element={<RedireccionInicio />} />
             <Route path="/profile" element={<PerfilPage />} />
-            <Route path="/perfil" element={<PerfilPage />} />
+            <Route path="/perfil" element={<Navigate to="/profile" replace />} />
 
-            {/* Gestión de Usuarios (Exclusivo ADMIN - Integrante 1) */}
             <Route
               path="/users"
               element={
@@ -93,46 +72,8 @@ export function App() {
                 </RutaProtegida>
               }
             />
-            <Route
-              path="/usuarios"
-              element={
-                <RutaProtegida rolesPermitidos={['ADMIN']}>
-                  <UsuariosPage />
-                </RutaProtegida>
-              }
-            />
+            <Route path="/usuarios" element={<Navigate to="/users" replace />} />
 
-            {/* Placeholders señalados para los demás integrantes */}
-            <Route
-              path="/clients"
-              element={
-                <ModuloPlaceholder
-                  modulo="Clientes y Sedes"
-                  integrante={2}
-                  descripcion="Gestión de empresas clientes y sus sedes físicas (CRUD para Admin, consulta para Coordinador)."
-                />
-              }
-            />
-            <Route
-              path="/technicians"
-              element={
-                <ModuloPlaceholder
-                  modulo="Técnicos y Especialidades"
-                  integrante={2}
-                  descripcion="Fichas del personal técnico, asignación de especialidades y control de disponibilidad."
-                />
-              }
-            />
-            <Route
-              path="/catalogs"
-              element={
-                <ModuloPlaceholder
-                  modulo="Catálogos y Parámetros"
-                  integrante={2}
-                  descripcion="Especialidades, categorías de averías, prioridades con SLA y parámetros del sistema."
-                />
-              }
-            />
             <Route path="/requests" element={<SolicitudesPage />} />
             <Route path="/requests/new" element={<NuevaSolicitudPage />} />
             <Route path="/requests/nueva" element={<Navigate to="/requests/new" replace />} />
@@ -140,49 +81,12 @@ export function App() {
             <Route path="/solicitudes" element={<Navigate to="/requests" replace />} />
             <Route path="/solicitudes/nueva" element={<Navigate to="/requests/new" replace />} />
             <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
-            <Route
-              path="/dashboard"
-              element={
-                <ModuloPlaceholder
-                  modulo="Dashboard y Métricas"
-                  integrante={4}
-                  descripcion="Indicadores de cumplimiento de SLA, reportes globales, gráficos y métricas operativas."
-                />
-              }
-            />
-            <Route
-              path="/workload"
-              element={
-                <ModuloPlaceholder
-                  modulo="Carga del Equipo"
-                  integrante={4}
-                  descripcion="Monitoreo de carga activa por técnico (0 a 5 solicitudes activas)."
-                />
-              }
-            />
-            <Route
-              path="/audit"
-              element={
-                <ModuloPlaceholder
-                  modulo="Auditoría Inalterable"
-                  integrante={4}
-                  descripcion="Consulta del log inalterable de auditoría del sistema para el Administrador."
-                />
-              }
-            />
-            <Route
-              path="/notifications"
-              element={
-                <ModuloPlaceholder
-                  modulo="Notificaciones"
-                  integrante={4}
-                  descripcion="Panel completo de notificaciones y eventos en tiempo real."
-                />
-              }
-            />
+
+            {PENDIENTES.map(({ ruta, ...p }) => (
+              <Route key={ruta} path={ruta} element={<ModuloPendiente {...p} />} />
+            ))}
           </Route>
 
-          {/* Redirección por defecto */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

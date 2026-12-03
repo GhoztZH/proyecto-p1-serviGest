@@ -297,3 +297,111 @@ Común a los tres: idioma, zona horaria, formato de fecha, aviso por plataforma 
 - La exportación a código es manual: cambia la variable en Figma, exporta de nuevo `tokens.css` y corre `python3 build_json.py tokens.css tokens.json`.
 - El interlineado es automático (`normal`).
 - Los componentes marcados (v1) se conservan solo por historial.
+
+---
+
+## 8. Implementación en código
+
+El código del frontend (`frontend/src/shared/`) implementa los componentes de Figma. Cada componente de Figma tiene un equivalente en React y, cuando hace falta, una clase CSS. Las clases usan solo variables de `tokens.css`.
+
+### 8.1 Mapa Figma → código
+
+| Componente de Figma | Código (React) | Clase CSS | Estado |
+|---|---|---|---|
+| Icono | Iconos de `lucide-react` | `.nav__item svg`, `.boton-icono svg` | Implementado. Se usan iconos de la librería, no los SVG exportados, para que tomen el color de `icon/color` y funcionen en oscuro. |
+| Botón (Primary · Secondary · Ghost) | `Button`, `ButtonLink` (`atoms/Button.tsx`) | `.btn`, `.btn--primary`, `.btn--secondary`, `.btn--ghost`, `.btn--danger`, `.btn--sm`, `.btn--lg`, `.btn--bloque` | Implementado. Se agregó la variante `danger` para acciones destructivas (rechazar, cancelar). |
+| Badge (Neutro · Rol · Ok · Alerta · Error) | `Badge` (`atoms/Badge.tsx`) | `.badge`, `.badge--neutral`, `.badge--role`, `.badge--success`, `.badge--warning`, `.badge--danger` | Implementado. |
+| Campo (v2): Vacío · Lleno · Selector · Error | `Field`, `SelectField`, `TextAreaField` (`atoms/Field.tsx`) | `.campo`, `.campo__etiqueta`, `.control`, `.control--error`, `.campo__mensaje` | Implementado. La etiqueta siempre es visible (salvo `ocultarEtiqueta`, que solo queda para lectores de pantalla). |
+| Campo (v1) | — | — | Obsoleto: no se usa en código. |
+| Avatar (S · M · L · XL) | `Avatar` (`atoms/Avatar.tsx`) | `.avatar`, `.avatar--s/m/l/xl` | Implementado. |
+| Interruptor | `Interruptor` (`atoms/Interruptor.tsx`) | `.interruptor` | Implementado. Usa `role="switch"`. |
+| Barra de progreso | `Progreso` (`atoms/Progreso.tsx`) | `.progreso`, `.progreso--alerta`, `.progreso--error`, `.progreso--pausa` | Implementado. |
+| Prioridad (barras) | `Prioridad` (`atoms/Prioridad.tsx`) | `.prioridad`, `.prioridad--critica` | Implementado. Solo "Crítica" lleva color. |
+| Pestaña / Grupo de pestañas | `Pestanas` (`molecules/Pestanas.tsx`) | `.pestanas`, `.pestana`, `.pestana--activa` | Implementado. Acepta pestañas con contador y pestañas que navegan a otra ruta. |
+| Aviso (Alerta · Error · Correcto) | `Aviso` (`molecules/Aviso.tsx`) | `.aviso`, `.aviso--alerta`, `.aviso--error`, `.aviso--correcto`, `.aviso--info` | Implementado. Siempre lleva icono y título, no solo color. |
+| Persona (avatar + nombre + dato) | `Persona` (`molecules/Persona.tsx`) | `.persona`, `.persona__nombre` | Implementado. |
+| Paginación (de tabla) | `Paginacion` (`molecules/Paginacion.tsx`) | `.paginacion` | Implementado. |
+| Requisitos de contraseña | `RequisitosPassword` (`molecules/RequisitosPassword.tsx`) | `.requisitos`, `.requisitos__item` | Implementado. No está en Figma; sigue la heurística H5 de las anotaciones. |
+| Campo de búsqueda · Filtro | Clases con `.control` | `.filtros`, `.filtros__buscar` | Implementado como barra de filtros. |
+| Encabezado de página | `EncabezadoPagina` (`organisms/EncabezadoPagina.tsx`) | `.encabezado`, `.titulo-pagina` | Implementado. |
+| Tarjeta | `Tarjeta` (`organisms/Tarjeta.tsx`) | `.tarjeta`, `.tarjeta__cabecera`, `.titulo-tarjeta` | Implementado. Sin sombra. |
+| Tabla de datos | Marcado HTML | `.tabla-contenedor`, `.tabla`, `.tabla__fila--interactiva`, `.tabla__fila--elegida`, `.tabla__codigo`, `.tabla__principal`, `.tabla__vacia` | Implementado. Encabezado sin borde, código en gris, sin cebra. |
+| Formulario lateral | `PanelUsuario` (`modules/users`) | `.con-panel`, `.panel-lateral`, `.panel-lateral__acciones` | Implementado. |
+| Barra lateral (vigente) | `Sidebar` (`layout/Sidebar.tsx`), menú en `layout/menu.ts` | `.barra-lateral`, `.nav`, `.nav__item`, `.nav__item--activo`, `.usuario-sesion` | Implementado. |
+| Barra superior (vigente) | `Topbar` (`layout/Topbar.tsx`) | `.barra-superior`, `.barra-superior__franja`, `.migas`, `.buscador-global`, `.boton-icono` | Implementado. |
+| Plantilla de pantalla | `AppLayout` | `.app`, `.principal`, `.contenido` | Implementado. |
+| Plantilla de acceso | `AccesoLayout` (`modules/auth/components`) | `.acceso`, `.acceso__presentacion`, `.acceso__formulario`, `.acceso__tarjeta` | Implementado. No está en Figma. |
+| Item de navegación | `Sidebar` | `.nav__item` | Implementado. |
+| Paso de historial | `Historial` (`modules/requests/components`) | `.linea-tiempo`, `.linea-tiempo__paso`, `.linea-tiempo__comentario` | Implementado. |
+| Paso de estado (C3) | `PasosEstado` (`modules/requests/components`) | `.pasos`, `.pasos__paso`, `.pasos__paso--hecho`, `.pasos__paso--actual` | Implementado. |
+| Indicador de estado | `EstadoBadge`, `PlazoBadge` (`modules/requests/components/EstadoSolicitud.tsx`) | Usan `.badge--*` | Implementado. |
+| Adjuntos (zona y fichas) | `ZonaArchivos`, `Adjuntos`, `ArchivosElegidos` (`modules/requests/components/Adjuntos.tsx`) | `.zona-archivos`, `.ficha` | Implementado. |
+| Fila de ajuste (Configuración) | Sin componente todavía | `.fila-ajuste` (en `modules/auth/auth.css`) | Parcial. Lo usa Perfil; Configuración aún no existe. |
+| Fila de carga (CO4) | Sin componente dedicado | `.opcion` con `Progreso` dentro (ver `PanelTecnicos`) | Parcial. Se usa en la elección de técnicos; falta la pantalla de Carga del equipo. |
+| Opción de tema (Claro · Oscuro · Sistema) | `useTema` (`shared/hooks/useTema.ts`) | — | Parcial. Existe el alternador de la barra superior; falta la opción de tres estados en Configuración. |
+| Tarjeta KPI | — | — | Pendiente. Lo usará Dashboard (Integrante 4). |
+| Fila de notificación · Panel de la campana | — | — | Pendiente. Módulo `notifications` (Integrante 4). |
+| Contador de la campana | — | — | Pendiente. Requiere endpoint de pendientes. |
+| Búsqueda global | `.buscador-global` (deshabilitada) | — | Pendiente. No hay endpoint. |
+
+### 8.2 Plantillas de pantalla
+
+Hay dos plantillas, ambas en `frontend/src/shared/components/layout/` y `frontend/src/modules/auth/components/`:
+
+- **Plantilla de la aplicación** (`AppLayout`): barra lateral de 240 px, barra superior de 64 px y contenido. El contenido tiene un ancho máximo de 1440 px y relleno `--space-xl`.
+- **Plantilla de acceso** (`AccesoLayout`): dos columnas. La izquierda presenta el sistema con su propuesta de valor y los cuatro roles. La derecha tiene el formulario centrado (máximo 400 px).
+
+### 8.3 Patrones de pantalla
+
+| Patrón | Clases | Uso |
+|---|---|---|
+| Dos columnas con panel | `.columnas` (principal + 300 px) | Detalle de solicitud, perfil. En pantallas menores de 1024 px se apila. |
+| Lista con panel lateral | `.con-panel` + `.con-panel__principal` + `.panel-lateral` | Usuarios: la lista no se pierde de vista al editar. |
+| Filtros sobre tabla | `.filtros` sobre `.tabla-contenedor`, con `Paginacion` al pie | Todas las listas. |
+| Formulario en rejilla | `.rejilla-2` dentro de `.pila` | Formularios de dos columnas. En móvil pasa a una columna. |
+| Acciones de un formulario | `.fila .fila--fin` (secundaria a la izquierda, primaria a la derecha) | Cancelar y guardar. |
+| Pares de acciones | `.acciones-par` | Rechazar y aprobar. |
+
+### 8.4 Modo oscuro
+
+- `data-theme="light|dark"` en `<html>`. Sin ese atributo se sigue la preferencia del sistema.
+- El botón luna/sol de la barra superior guarda la preferencia con `useTema` (clave `tema` en `localStorage`).
+- Para la opción "Sistema" de Configuración: `guardarTema(null)`.
+- Los estilos no tienen ramas por tema: basta con que las variables cambien. Se verificó en capturas claras y oscuras.
+
+### 8.5 Excepciones documentadas
+
+Solo se usan estilos en línea para valores que llegan en tiempo de ejecución:
+
+- Color de rol de cada tarjeta de la plantilla de acceso (`AccesoLayout`).
+- Ancho de la barra de progreso (`Progreso`), según el porcentaje.
+
+Cualquier otro estilo en línea es un error de revisión.
+
+---
+
+## 9. Pantallas de acceso (sin diseño en Figma)
+
+Login, Recuperar contraseña y Restablecer contraseña no están en Figma. Siguen el estilo de las pantallas v2, con estas decisiones:
+
+- Usan la plantilla de acceso (`AccesoLayout`).
+- La propuesta de valor del bloque izquierdo es: sobretítulo "Gestión de solicitudes de servicio técnico", título "Reporta la falla. Nosotros nos encargamos del resto." y un texto de apoyo que describe el flujo real del sistema. No prometen lo que el sistema no cumple (por eso no hay "garantizado" ni "24/7").
+- Los roles del bloque izquierdo usan los colores de `--color-role-*`.
+- Restablecer muestra los requisitos de contraseña antes de escribir.
+
+Si Figma agrega estas pantallas, actualizar esta sección y `AccesoLayout`.
+
+---
+
+## 10. Pendientes de diseño
+
+| Elemento | Responsable | Motivo |
+|---|---|---|
+| Contador y panel de la campana | Integrante 4 (`notifications`) | Requiere endpoint de pendientes. |
+| Búsqueda global | Equipo | Requiere endpoint. |
+| Tarjeta KPI y gráficos | Integrante 4 (`dashboard`) | Pantallas A1, CO1, T1. |
+| Carga del equipo (CO4) | Integrante 4 | Pantalla completa pendiente. La base (`Progreso`) ya existe. |
+| Configuración (A11 · CO9 · T6 · C7) | Equipo | Usa `Fila de ajuste` y `Interruptor`. Falta la opción de tema de tres estados. |
+| Disponibilidad del técnico | Integrante 2 (`technicians`) | Sin diseño en Figma. |
+| Filtros de categoría, sede y técnico en Solicitudes | Integrante 2 | Dependen de los catálogos. |
+| Botón Exportar (CO2) | Equipo | Sin endpoint. |

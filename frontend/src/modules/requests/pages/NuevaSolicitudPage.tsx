@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { api } from '../../../shared/api/client';
+import { Button, ButtonLink } from '../../../shared/components/atoms/Button';
+import { Field, SelectField, TextAreaField } from '../../../shared/components/atoms/Field';
+import { Prioridad } from '../../../shared/components/atoms/Prioridad';
+import { Aviso } from '../../../shared/components/molecules/Aviso';
+import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina';
+import { Tarjeta } from '../../../shared/components/organisms/Tarjeta';
+import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores';
 import { solicitudService } from '../services/solicitud.service';
-import { ZonaArchivos, motivoRechazo } from '../components/Adjuntos';
+import { ArchivosElegidos, MAXIMO_ARCHIVOS, ZonaArchivos, motivoRechazo } from '../components/Adjuntos';
 import type { SolicitudNueva } from '../types/solicitud.types';
+import '../requests.css';
 
 interface CatalogoItem {
   id: number;
@@ -12,6 +20,7 @@ interface CatalogoItem {
   razon_social?: string;
   horas_plazo?: number;
   codigo?: string;
+  orden?: number;
 }
 
 interface Sede {
@@ -21,16 +30,22 @@ interface Sede {
   activo: boolean;
 }
 
-function formatTamano(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+type Formulario = {
+  cliente_id: string;
+  sede_id: string;
+  categoria_id: string;
+  prioridad_id: string;
+  equipo_afectado: string;
+  titulo: string;
+  descripcion: string;
+};
 
+const VACIO: Formulario = { cliente_id: '', sede_id: '', categoria_id: '', prioridad_id: '', equipo_afectado: '', titulo: '', descripcion: '' };
+
+/** C2 · Nueva solicitud: formulario corto y guiado; a la derecha, cuánto tardará la atención. */
 export function NuevaSolicitudPage() {
   const { user, role } = useAuth();
   const navigate = useNavigate();
-
   const esCliente = role === 'CLIENTE';
 
   const [clientes, setClientes] = useState<CatalogoItem[]>([]);
@@ -38,21 +53,13 @@ export function NuevaSolicitudPage() {
   const [categorias, setCategorias] = useState<CatalogoItem[]>([]);
   const [prioridades, setPrioridades] = useState<CatalogoItem[]>([]);
 
-  const [f, setF] = useState({
-    cliente_id: '',
-    sede_id: '',
-    categoria_id: '',
-    prioridad_id: '',
-    equipo_afectado: '',
-    titulo: '',
-    descripcion: '',
-  });
+  const [f, setF] = useState<Formulario>(VACIO);
   const [archivos, setArchivos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [campos, setCampos] = useState<Record<string, string>>({});
 
-  // Cargar catálogos
+  // Catálogos (módulos catalogs y clients).
   useEffect(() => {
     if (!esCliente) {
       api.get<{ data: CatalogoItem[] }>('/clientes').then((r) => setClientes(r.data.data ?? [])).catch(() => {});
@@ -61,40 +68,51 @@ export function NuevaSolicitudPage() {
     api.get<{ data: CatalogoItem[] }>('/catalogos/prioridades').then((r) => setPrioridades(r.data.data ?? [])).catch(() => {});
   }, [esCliente]);
 
-  // Cargar sedes cuando cambia el cliente
+  // Sedes del cliente; si tiene una sola, se precarga.
   useEffect(() => {
     const clienteId = esCliente ? user?.clienteId : Number(f.cliente_id);
     if (!clienteId) return;
-    api.get<{ data: Sede[] }>(`/clientes/${clienteId}/sedes`).then((r) => setSedes(r.data.data ?? [])).catch(() => setSedes([]));
+    api
+      .get<{ data: Sede[] }>(`/clientes/${clienteId}/sedes`)
+      .then((r) => {
+        const activas = (r.data.data ?? []).filter((s) => s.activo !== false);
+        setSedes(activas);
+        if (activas.length === 1) setF((prev) => (prev.sede_id ? prev : { ...prev, sede_id: String(activas[0]!.id) }));
+      })
+      .catch(() => setSedes([]));
   }, [f.cliente_id, esCliente, user?.clienteId]);
 
-  const cambiar = (campo: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setF((prev) => ({ ...prev, [campo]: e.target.value }));
+  const cambiar = (campo: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const valor = e.target.value;
+    setF((prev) => ({ ...prev, [campo]: valor, ...(campo === 'cliente_id' ? { sede_id: '' } : {}) }));
+    if (campo === 'cliente_id') setSedes([]);
     setCampos((prev) => ({ ...prev, [campo]: '' }));
   };
 
   const agregar = (nuevos: File[]) => {
-    const rechazados = nuevos.map(motivoRechazo).filter(Boolean);
-    if (rechazados.length) { setError(rechazados[0]!); return; }
-    setArchivos((prev) => [...prev, ...nuevos].slice(0, 5));
+    const rechazo = nuevos.map(motivoRechazo).find(Boolean);
+    if (rechazo) {
+      setError(rechazo);
+      return;
+    }
+    setError(null);
+    setArchivos((prev) => [...prev, ...nuevos].slice(0, MAXIMO_ARCHIVOS));
   };
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setCampos({});
 
-    // Validación básica en el cliente
     const errores: Record<string, string> = {};
-    if (!esCliente && !f.cliente_id) errores.cliente_id = 'El cliente es obligatorio';
-    if (!f.sede_id) errores.sede_id = 'La sede es obligatoria';
-    if (!f.categoria_id) errores.categoria_id = 'La categoría es obligatoria';
-    if (!f.prioridad_id) errores.prioridad_id = 'La prioridad es obligatoria';
-    if (!f.equipo_afectado.trim()) errores.equipo_afectado = 'El equipo afectado es obligatorio';
+    if (!esCliente && !f.cliente_id) errores.cliente_id = 'Elige el cliente';
+    if (!f.sede_id) errores.sede_id = 'Elige la sede';
+    if (!f.categoria_id) errores.categoria_id = 'Elige la categoría';
+    if (!f.prioridad_id) errores.prioridad_id = 'Elige la prioridad';
+    if (f.equipo_afectado.trim().length < 2) errores.equipo_afectado = 'Indica el equipo o recurso afectado';
     if (f.titulo.trim().length < 5) errores.titulo = 'El título debe tener al menos 5 caracteres';
-    if (f.descripcion.trim().length < 10) errores.descripcion = 'La descripción debe tener al menos 10 caracteres';
-
-    if (Object.keys(errores).length) { setCampos(errores); return; }
+    if (f.descripcion.trim().length < 10) errores.descripcion = 'Cuéntanos un poco más (mínimo 10 caracteres)';
+    setCampos(errores);
+    if (Object.keys(errores).length) return;
 
     setEnviando(true);
     try {
@@ -109,238 +127,129 @@ export function NuevaSolicitudPage() {
       };
       const sol = await solicitudService.crear(datos, archivos);
       navigate(`/requests/${sol.id}`);
-    } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { error?: { message?: string; details?: { campo: string; mensaje: string }[] } } };
-        message?: string;
-      };
-      const detalle = e?.response?.data?.error;
-      if (detalle?.message) setError(detalle.message);
-      const detalles = e?.response?.data?.error?.details;
-      if (Array.isArray(detalles)) {
-        const map: Record<string, string> = {};
-        detalles.forEach((d) => { map[d.campo] = d.mensaje; });
-        setCampos(map);
-      }
-    } finally {
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo enviar la solicitud'));
+      setCampos(erroresDeCampos(err));
       setEnviando(false);
     }
   };
 
-  const inputStyle = (campo: string): React.CSSProperties => ({
-    width: '100%',
-    padding: '8px 12px',
-    border: `1px solid ${campos[campo] ? '#ef4444' : 'var(--color-border, #e5e7eb)'}`,
-    borderRadius: '6px',
-    fontSize: '13px',
-    backgroundColor: 'var(--color-surface, #fff)',
-    color: 'var(--color-text, #374151)',
-    outline: 'none',
-    boxSizing: 'border-box' as const,
-  });
-
-  const labelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: '12px',
-    fontWeight: 500,
-    color: 'var(--color-text, #374151)',
-    marginBottom: '4px',
-  };
-
-  const errorStyle: React.CSSProperties = {
-    fontSize: '11px',
-    color: '#ef4444',
-    marginTop: '2px',
-  };
-
-  const sedesActivas = sedes.filter((s) => s.activo !== false);
+  const prioridadesOrdenadas = [...prioridades].sort((a, b) => (b.orden ?? 0) - (a.orden ?? 0));
 
   return (
-    <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0, color: 'var(--color-text, #111827)' }}>
-          Nueva solicitud de servicio
-        </h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-muted, #6b7280)', marginTop: '4px' }}>
-          Describe el problema y te asignaremos un técnico
-        </p>
-      </div>
+    <>
+      <EncabezadoPagina titulo="Nueva solicitud" subtitulo="Cuéntanos qué necesitas y te avisaremos de cada avance" />
 
-      {error && (
-        <div style={{ padding: '12px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#dc2626', fontSize: '13px', marginBottom: '16px' }}>
-          {error}
-        </div>
-      )}
+      <div className="columnas">
+        <Tarjeta as="div">
+          {error && <Aviso tono="error" titulo="Revisa la solicitud">{error}</Aviso>}
 
-      <form onSubmit={enviar} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {!esCliente && (
-          <div>
-            <label style={labelStyle}>Cliente *</label>
-            <select
-              value={f.cliente_id}
-              onChange={(e) => {
-                cambiar('cliente_id')(e);
-                setSedes([]);
-                setF((prev) => ({ ...prev, sede_id: '' }));
-              }}
-              style={inputStyle('cliente_id')}
-              required
-            >
-              <option value="">Elige el cliente</option>
-              {clientes.map((c) => (
-                <option key={c.id} value={c.id}>{c.razon_social ?? c.nombre}</option>
-              ))}
-            </select>
-            {campos.cliente_id && <div style={errorStyle}>{campos.cliente_id}</div>}
-          </div>
-        )}
+          <form className="pila" onSubmit={enviar} noValidate>
+            {!esCliente && (
+              <SelectField label="Cliente" value={f.cliente_id} onChange={cambiar('cliente_id')} error={campos.cliente_id} required>
+                <option value="">Elige el cliente</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.razon_social ?? c.nombre}
+                  </option>
+                ))}
+              </SelectField>
+            )}
 
-        <div>
-          <label style={labelStyle}>Sede *</label>
-          <select value={f.sede_id} onChange={cambiar('sede_id')} style={inputStyle('sede_id')} required disabled={!sedesActivas.length}>
-            <option value="">{sedesActivas.length ? 'Elige la sede' : 'Elige primero el cliente'}</option>
-            {sedesActivas.map((s) => (
-              <option key={s.id} value={s.id}>{s.nombre}</option>
-            ))}
-          </select>
-          {campos.sede_id && <div style={errorStyle}>{campos.sede_id}</div>}
-        </div>
-
-        <div>
-          <label style={labelStyle}>Categoría *</label>
-          <select value={f.categoria_id} onChange={cambiar('categoria_id')} style={inputStyle('categoria_id')} required>
-            <option value="">Elige la categoría</option>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>{c.nombre}</option>
-            ))}
-          </select>
-          {campos.categoria_id && <div style={errorStyle}>{campos.categoria_id}</div>}
-        </div>
-
-        <div>
-          <label style={labelStyle}>Prioridad *</label>
-          <select value={f.prioridad_id} onChange={cambiar('prioridad_id')} style={inputStyle('prioridad_id')} required>
-            <option value="">Elige la prioridad</option>
-            {prioridades.map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre ?? p.codigo}{p.horas_plazo ? ` · ${p.horas_plazo} horas` : ''}</option>
-            ))}
-          </select>
-          {campos.prioridad_id && <div style={errorStyle}>{campos.prioridad_id}</div>}
-        </div>
-
-        <div>
-          <label style={labelStyle}>Equipo o recurso afectado *</label>
-          <input
-            type="text"
-            value={f.equipo_afectado}
-            onChange={cambiar('equipo_afectado')}
-            placeholder="Ej.: Impresora HP de contabilidad"
-            style={inputStyle('equipo_afectado')}
-            required
-          />
-          {campos.equipo_afectado && <div style={errorStyle}>{campos.equipo_afectado}</div>}
-        </div>
-
-        <div>
-          <label style={labelStyle}>Título *</label>
-          <input
-            type="text"
-            value={f.titulo}
-            onChange={cambiar('titulo')}
-            placeholder="Resume el problema en una frase"
-            style={inputStyle('titulo')}
-            required
-          />
-          {campos.titulo && <div style={errorStyle}>{campos.titulo}</div>}
-        </div>
-
-        <div>
-          <label style={labelStyle}>Descripción *</label>
-          <textarea
-            value={f.descripcion}
-            onChange={cambiar('descripcion')}
-            placeholder="Cuéntanos qué pasa, desde cuándo y qué esperas que se resuelva…"
-            rows={4}
-            style={{ ...inputStyle('descripcion'), resize: 'vertical' }}
-            required
-          />
-          {campos.descripcion && <div style={errorStyle}>{campos.descripcion}</div>}
-        </div>
-
-        {/* Adjuntos */}
-        <div>
-          <label style={labelStyle}>Archivos adjuntos (opcional)</label>
-          <ZonaArchivos alElegir={agregar} deshabilitada={enviando} />
-          {archivos.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
-              {archivos.map((a, i) => (
-                <span
-                  key={`${a.name}-${i}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-border, #e5e7eb)',
-                    backgroundColor: 'var(--color-fill-subtle, #f9fafb)',
-                    fontSize: '12px',
-                  }}
-                >
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{a.name}</span>
-                  <span style={{ color: 'var(--color-text-muted, #9ca3af)', fontSize: '11px' }}>{formatTamano(a.size)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setArchivos((prev) => prev.filter((_, j) => j !== i))}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: '0', lineHeight: 1 }}
-                    aria-label={`Quitar ${a.name}`}
-                  >
-                    ✕
-                  </button>
-                </span>
-              ))}
+            <div className="rejilla-2">
+              <SelectField label="Sede" value={f.sede_id} onChange={cambiar('sede_id')} error={campos.sede_id} required disabled={!sedes.length}>
+                <option value="">{sedes.length ? 'Elige la sede' : esCliente ? 'No hay sedes registradas' : 'Elige primero el cliente'}</option>
+                {sedes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField label="Categoría" value={f.categoria_id} onChange={cambiar('categoria_id')} error={campos.categoria_id} required>
+                <option value="">Elige la categoría</option>
+                {categorias.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField label="Prioridad" value={f.prioridad_id} onChange={cambiar('prioridad_id')} error={campos.prioridad_id} required>
+                <option value="">Elige la prioridad</option>
+                {prioridades.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre ?? p.codigo}
+                    {p.horas_plazo ? ` · ${p.horas_plazo} horas` : ''}
+                  </option>
+                ))}
+              </SelectField>
+              <Field
+                label="Equipo afectado"
+                value={f.equipo_afectado}
+                onChange={cambiar('equipo_afectado')}
+                error={campos.equipo_afectado}
+                placeholder="Ej.: Split oficina 2"
+                required
+              />
             </div>
-          )}
-        </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>
-          <Link
-            to="/requests"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              padding: '8px 16px',
-              borderRadius: '8px',
-              border: '1px solid var(--color-border, #e5e7eb)',
-              backgroundColor: 'var(--color-surface, #fff)',
-              color: 'var(--color-text, #374151)',
-              textDecoration: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-            }}
-          >
-            Cancelar
-          </Link>
-          <button
-            type="submit"
-            disabled={enviando}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              padding: '8px 20px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: enviando ? '#93c5fd' : 'var(--color-accent, #3b82f6)',
-              color: '#fff',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: enviando ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {enviando ? 'Enviando…' : 'Enviar solicitud'}
-          </button>
+            <Field label="Título" value={f.titulo} onChange={cambiar('titulo')} error={campos.titulo} placeholder="Resume el problema en una frase" required />
+
+            <TextAreaField
+              label="Descripción"
+              value={f.descripcion}
+              onChange={cambiar('descripcion')}
+              error={campos.descripcion}
+              placeholder="Cuéntanos qué pasa, desde cuándo y qué esperas que se resuelva…"
+              rows={4}
+              required
+            />
+
+            <div className="pila pila--sm">
+              <span className="campo__etiqueta">Archivos adjuntos (opcional)</span>
+              <ZonaArchivos alElegir={agregar} deshabilitada={enviando || archivos.length >= MAXIMO_ARCHIVOS} />
+              <ArchivosElegidos archivos={archivos} alQuitar={(i) => setArchivos((prev) => prev.filter((_, j) => j !== i))} />
+            </div>
+
+            <div className="fila fila--fin">
+              <ButtonLink to="/requests" variant="ghost">
+                Cancelar
+              </ButtonLink>
+              <Button type="submit" disabled={enviando}>
+                {enviando ? 'Enviando…' : 'Enviar solicitud'}
+              </Button>
+            </div>
+          </form>
+        </Tarjeta>
+
+        <div className="pila">
+          <Tarjeta titulo="Plazos según prioridad">
+            {prioridadesOrdenadas.length ? (
+              <div className="pila pila--sm">
+                {prioridadesOrdenadas.map((p) => (
+                  <div key={p.id} className="fila-dato">
+                    <Prioridad codigo={p.codigo ?? p.nombre} texto={p.nombre} />
+                    <span className="fila-dato__valor">{p.horas_plazo ? `${p.horas_plazo} horas` : '—'}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="nota">Los plazos aparecen cuando se carga el catálogo de prioridades.</p>
+            )}
+            <p className="nota">Elige “Crítica” solo si el problema detiene tu trabajo.</p>
+          </Tarjeta>
+
+          <Tarjeta titulo="¿Qué pasa después?">
+            <ol className="pasos-numerados">
+              {['Revisamos y aprobamos tu solicitud', 'Asignamos a un técnico', 'Recibes avisos en cada cambio'].map((texto, i) => (
+                <li key={texto}>
+                  <span className="pasos-numerados__numero">{i + 1}</span>
+                  {texto}
+                </li>
+              ))}
+            </ol>
+          </Tarjeta>
         </div>
-      </form>
-    </div>
+      </div>
+    </>
   );
 }
