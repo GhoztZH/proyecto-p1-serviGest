@@ -1,11 +1,11 @@
-import { Fragment, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useSolicitud, useCambioSolicitud } from '../hooks/useSolicitud';
 import { solicitudService } from '../services/solicitud.service';
 import { Adjuntos } from '../components/Adjuntos';
 import { Historial } from '../components/Historial';
-import type { Estado, SolicitudDetalle } from '../types/solicitud.types';
+import type { Estado, SolicitudDetalle, TecnicoSugerido } from '../types/solicitud.types';
 
 const NOMBRE_ESTADO: Record<string, string> = {
   REGISTRADA: 'Registrada',
@@ -151,6 +151,90 @@ function PanelCoordinador({ solicitud, alCambiar }: { solicitud: SolicitudDetall
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Panel de asignación/reasignación de técnico (CO3) */
+function PanelAsignacion({ solicitud, alCambiar }: { solicitud: SolicitudDetalle; alCambiar: () => void }) {
+  const { ejecutar, cargando, error } = useCambioSolicitud(alCambiar);
+  const [candidatos, setCandidatos] = useState<TecnicoSugerido[]>([]);
+  const [tecnicoId, setTecnicoId] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [cargandoCandidatos, setCargandoCandidatos] = useState(false);
+
+  const esReasignacion = solicitud.estado !== 'APROBADA';
+
+  useEffect(() => {
+    if (!solicitud.acciones.puedeAsignar) return;
+    setCargandoCandidatos(true);
+    solicitudService
+      .tecnicosSugeridos(solicitud.id)
+      .then((lista) => setCandidatos(lista))
+      .catch(() => setCandidatos([]))
+      .finally(() => setCargandoCandidatos(false));
+  }, [solicitud.id, solicitud.acciones.puedeAsignar, solicitud.estado]);
+
+  if (!solicitud.acciones.puedeAsignar) return null;
+
+  const asignar = () => {
+    if (!tecnicoId) return;
+    ejecutar(() =>
+      solicitudService.asignar(solicitud.id, {
+        tecnico_id: Number(tecnicoId),
+        ...(esReasignacion ? { motivo: motivo.trim() } : {}),
+      }),
+    ).then(() => {
+      setTecnicoId('');
+      setMotivo('');
+    });
+  };
+
+  return (
+    <div style={cardStyle}>
+      <div style={tituloCardStyle}>{esReasignacion ? 'Reasignar técnico' : 'Asignar técnico'}</div>
+      {error && (
+        <div style={{ padding: '8px 12px', backgroundColor: '#fef2f2', borderRadius: '6px', color: '#dc2626', fontSize: '12px', marginBottom: '12px' }}>
+          {error}
+        </div>
+      )}
+      {cargandoCandidatos ? (
+        <div style={{ fontSize: '12px', color: '#9ca3af' }}>Buscando técnicos disponibles...</div>
+      ) : candidatos.length === 0 ? (
+        <div style={{ fontSize: '12px', color: '#9ca3af' }}>No hay técnicos registrados con la especialidad requerida.</div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <select
+            value={tecnicoId}
+            onChange={(e) => setTecnicoId(e.target.value)}
+            style={{ padding: '8px', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}
+          >
+            <option value="">Selecciona un técnico</option>
+            {candidatos.map((t) => (
+              <option key={t.id} value={t.id} disabled={!t.elegible || t.id === solicitud.tecnico_id}>
+                {t.nombre} ({t.carga_actual}/{t.max_solicitudes_activas}) {!t.elegible ? `- ${t.motivos[0]}` : ''}
+              </option>
+            ))}
+          </select>
+          {esReasignacion && (
+            <textarea
+              placeholder="Motivo de reasignación (mínimo 10 caracteres) *"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              rows={2}
+              style={{ padding: '8px', border: '1px solid #e5e7eb', borderRadius: '6px', fontSize: '12px', resize: 'vertical' }}
+            />
+          )}
+          <button
+            type="button"
+            disabled={cargando || !tecnicoId || (esReasignacion && motivo.trim().length < 10)}
+            onClick={asignar}
+            style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', backgroundColor: '#8b5cf6', color: '#fff', fontSize: '13px', cursor: 'pointer', fontWeight: 500 }}
+          >
+            {esReasignacion ? '↻ Reasignar técnico' : '👤 Asignar técnico'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -384,6 +468,7 @@ export function SolicitudDetallePage() {
           )}
 
           {role === 'COORDINADOR' && <PanelCoordinador solicitud={s} alCambiar={recargar} />}
+          {role === 'COORDINADOR' && <PanelAsignacion solicitud={s} alCambiar={recargar} />}
           {role === 'TECNICO' && <PanelTecnico solicitud={s} alCambiar={recargar} />}
 
           {/* Info de plazo */}

@@ -8,6 +8,7 @@ import type {
   Solicitud,
   SolicitudDetalle,
   SolicitudNueva,
+  TecnicoSugerido,
 } from '../types/solicitud.types';
 
 /** Elimina claves con valor vacío/undefined antes de enviar a la API. */
@@ -48,6 +49,12 @@ export const solicitudService = {
 
   reabrir: (id: number, motivo: string) =>
     api.post<Solicitud>(`/solicitudes/${id}/reapertura`, { motivo }).then((r) => r.data),
+
+  tecnicosSugeridos: (id: number) =>
+    api.get<TecnicoSugerido[]>(`/solicitudes/${id}/tecnicos-sugeridos`).then((r) => r.data),
+
+  asignar: (id: number, cuerpo: { tecnico_id: number; motivo?: string }) =>
+    api.post<Solicitud>(`/solicitudes/${id}/asignar`, cuerpo).then((r) => r.data),
 
   comentar: (id: number, comentario: string) =>
     api.post<HistorialItem[]>(`/solicitudes/${id}/comentarios`, { comentario }).then((r) => r.data),
