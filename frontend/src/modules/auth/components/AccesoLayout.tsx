@@ -30,9 +30,12 @@ export const AccesoLayout: React.FC<AccesoLayoutProps> = ({ icono, titulo, subti
       </Link>
 
       <div className="acceso__lema">
-        <span className="sobretitulo">ServiGest Ecuador</span>
-        <h2>Cada solicitud de servicio técnico, de principio a fin.</h2>
-        <p className="texto-tenue">Gestión de solicitudes de servicio técnico</p>
+        <span className="sobretitulo">Gestión de solicitudes de servicio técnico</span>
+        <h2>Reporta la falla. Nosotros nos encargamos del resto.</h2>
+        <p className="texto-tenue">
+          Registra tu solicitud en minutos, te asignamos al técnico indicado según su especialidad y sigues cada avance con plazos de
+          atención claros.
+        </p>
       </div>
 
       <ul className="acceso__roles" aria-label="Roles del sistema">
