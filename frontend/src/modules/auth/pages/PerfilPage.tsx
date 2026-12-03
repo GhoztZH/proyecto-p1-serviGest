@@ -1,193 +1,235 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../../shared/context/AuthContext.js';
-import { authService } from '../services/auth.service.js';
+import type { Rol } from '../../../shared/types/api.js';
 import { Field } from '../../../shared/components/atoms/Field.js';
 import { Button } from '../../../shared/components/atoms/Button.js';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
+import { Avatar } from '../../../shared/components/atoms/Avatar.js';
+import { Marcador } from '../../../shared/components/atoms/Marcador.js';
+import { Aviso } from '../../../shared/components/molecules/Aviso.js';
+import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
+import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
+import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
+import { mensajeDeError } from '../../../shared/utils/errores.js';
+import { authService } from '../services/auth.service.js';
+import { RequisitosPassword, requisitosPassword } from '../components/RequisitosPassword.js';
+import '../auth.css';
 
-/**
- * A3 / CO8 / T5 / C5 · Mi Perfil (común para los 4 roles).
- * Permite actualizar el nombre personal y cambiar la contraseña de acceso.
- */
+/** Qué puede hacer cada rol (A3 · CO8 · T5 · C5, tarjeta "Rol y permisos"). */
+const PERMISOS: Record<Rol, { titulo: string; chips: string[]; filas: [string, string][] }> = {
+  ADMIN: {
+    titulo: 'Gestiona',
+    chips: ['Usuarios', 'Clientes y sedes', 'Catálogos', 'Parámetros'],
+    filas: [
+      ['Auditoría', 'Acceso completo'],
+      ['Operación diaria', 'La realiza el Coordinador'],
+    ],
+  },
+  COORDINADOR: {
+    titulo: 'Gestiona',
+    chips: ['Solicitudes', 'Asignaciones', 'Prioridades'],
+    filas: [
+      ['Técnicos, clientes y sedes', 'Solo consulta'],
+      ['Tu rol y alcance', 'Los define el Administrador'],
+    ],
+  },
+  TECNICO: {
+    titulo: 'Atiende',
+    chips: ['Solicitudes asignadas'],
+    filas: [
+      ['Especialidades y capacidad', 'Las define el Administrador'],
+      ['Estados que puedes cambiar', 'En proceso, resuelta, pendiente de información'],
+    ],
+  },
+  CLIENTE: {
+    titulo: 'Puedes',
+    chips: ['Crear solicitudes', 'Seguir su avance', 'Responder al técnico'],
+    filas: [
+      ['Empresa y sedes', 'Las registra el Administrador'],
+      ['Cancelar una solicitud', 'Antes de que se atienda'],
+    ],
+  },
+};
+
+/** Datos propios del rol que entrega otro módulo (todavía sin endpoint). */
+const DATOS_DE_MODULO: Partial<Record<Rol, { titulo: string; detalle: string }>> = {
+  TECNICO: { titulo: 'Mi ficha técnica', detalle: 'Especialidades, carga y disponibilidad: módulo technicians (Integrante 2).' },
+  CLIENTE: { titulo: 'Mi empresa', detalle: 'Razón social y sedes registradas: módulo clients (Integrante 2).' },
+};
+
+/** A3 / CO8 / T5 / C5 · Mi perfil (común para los cuatro roles). */
 export const PerfilPage: React.FC = () => {
   const { user, actualizarUsuario } = useAuth();
 
   const [nombre, setNombre] = useState(user?.nombre ?? '');
-  const [actualizandoNombre, setActualizandoNombre] = useState(false);
-  const [mensajeNombre, setMensajeNombre] = useState<string | null>(null);
-  const [errorNombre, setErrorNombre] = useState<string | null>(null);
+  const [guardandoNombre, setGuardandoNombre] = useState(false);
+  const [avisoNombre, setAvisoNombre] = useState<{ tono: 'correcto' | 'error'; texto: string } | null>(null);
 
+  const [cambiandoPassword, setCambiandoPassword] = useState(false);
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const [confirmar, setConfirmar] = useState('');
-  const [cambiandoPass, setCambiandoPass] = useState(false);
-  const [mensajePass, setMensajePass] = useState<string | null>(null);
-  const [errorPass, setErrorPass] = useState<string | null>(null);
+  const [guardandoPassword, setGuardandoPassword] = useState(false);
+  const [avisoPassword, setAvisoPassword] = useState<{ tono: 'correcto' | 'error'; texto: string } | null>(null);
 
   if (!user) return null;
 
-  const handleGuardarNombre = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMensajeNombre(null);
-    setErrorNombre(null);
-    setActualizandoNombre(true);
+  const permisos = PERMISOS[user.rol];
+  const datosModulo = DATOS_DE_MODULO[user.rol];
+  const { cumple } = requisitosPassword(nueva, confirmar);
 
+  const guardarNombre = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAvisoNombre(null);
+    setGuardandoNombre(true);
     try {
-      const perfilActualizado = await authService.actualizarPerfil(nombre);
-      actualizarUsuario(perfilActualizado);
-      setMensajeNombre('Nombre actualizado correctamente');
-    } catch (err: any) {
-      setErrorNombre(err.response?.data?.error?.message ?? 'Error al actualizar el nombre');
+      actualizarUsuario(await authService.actualizarPerfil(nombre.trim()));
+      setAvisoNombre({ tono: 'correcto', texto: 'Tus datos se guardaron.' });
+    } catch (err) {
+      setAvisoNombre({ tono: 'error', texto: mensajeDeError(err, 'No se pudo actualizar el nombre') });
     } finally {
-      setActualizandoNombre(false);
+      setGuardandoNombre(false);
     }
   };
 
-  const handleCambiarPassword = async (e: React.FormEvent) => {
+  const cerrarFormularioPassword = () => {
+    setCambiandoPassword(false);
+    setActual('');
+    setNueva('');
+    setConfirmar('');
+  };
+
+  const guardarPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMensajePass(null);
-    setErrorPass(null);
-
-    if (nueva !== confirmar) {
-      setErrorPass('La nueva contraseña y su confirmación no coinciden');
-      return;
-    }
-
-    setCambiandoPass(true);
+    if (!cumple) return;
+    setAvisoPassword(null);
+    setGuardandoPassword(true);
     try {
       await authService.cambiarPassword(actual, nueva);
-      setMensajePass('Contraseña actualizada con éxito');
-      setActual('');
-      setNueva('');
-      setConfirmar('');
-    } catch (err: any) {
-      setErrorPass(err.response?.data?.error?.message ?? 'Error al cambiar la contraseña');
+      setAvisoPassword({ tono: 'correcto', texto: 'Tu contraseña se actualizó.' });
+      cerrarFormularioPassword();
+    } catch (err) {
+      setAvisoPassword({ tono: 'error', texto: mensajeDeError(err, 'No se pudo cambiar la contraseña') });
     } finally {
-      setCambiandoPass(false);
+      setGuardandoPassword(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <div style={{ marginBottom: 'var(--space-2xl, 32px)' }}>
-        <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--color-text)', marginBottom: '8px' }}>
-          Mi perfil
-        </h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
-          Administra tus datos personales y credenciales de acceso.
-        </p>
+    <>
+      <EncabezadoPagina titulo="Mi perfil" subtitulo="Tus datos, tu acceso y cómo te ve el sistema" />
+
+      <div className="columnas">
+        <div className="pila">
+          <Tarjeta titulo="Datos personales">
+            <div className="perfil__cabecera">
+              <Avatar size="xl" />
+              <div className="encabezado__textos">
+                <span className="titulo-seccion">{user.nombre}</span>
+                <span className="encabezado__subtitulo">
+                  {NOMBRE_ROL[user.rol]} · {user.email}
+                </span>
+              </div>
+            </div>
+            <hr className="tarjeta__divisor" />
+
+            {avisoNombre && <Aviso tono={avisoNombre.tono}>{avisoNombre.texto}</Aviso>}
+
+            <form className="pila" onSubmit={guardarNombre}>
+              <div className="rejilla-2">
+                <Field label="Nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} required autoComplete="name" />
+                <Field label="Correo de acceso" type="email" value={user.email} disabled />
+              </div>
+              <p className="nota">El correo es tu usuario para entrar; solo el Administrador puede cambiarlo.</p>
+              <div className="fila fila--fin">
+                <Button variant="ghost" disabled={nombre === user.nombre || guardandoNombre} onClick={() => setNombre(user.nombre)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={guardandoNombre || nombre.trim() === user.nombre || nombre.trim().length < 2}>
+                  {guardandoNombre ? 'Guardando…' : 'Guardar cambios'}
+                </Button>
+              </div>
+            </form>
+          </Tarjeta>
+
+          <Tarjeta titulo="Seguridad">
+            {avisoPassword && <Aviso tono={avisoPassword.tono}>{avisoPassword.texto}</Aviso>}
+
+            <div className="fila-ajuste">
+              <div className="fila-ajuste__textos">
+                <span className="etiqueta">Contraseña</span>
+                <span className="nota">Cámbiala si crees que alguien más la conoce.</span>
+              </div>
+              {!cambiandoPassword && (
+                <Button variant="secondary" onClick={() => { setAvisoPassword(null); setCambiandoPassword(true); }}>
+                  Cambiar contraseña
+                </Button>
+              )}
+            </div>
+
+            {cambiandoPassword && (
+              <form className="pila" onSubmit={guardarPassword}>
+                <Field label="Contraseña actual" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} required autoFocus />
+                <div className="rejilla-2">
+                  <Field label="Nueva contraseña" type="password" autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} required />
+                  <Field label="Confirmar nueva contraseña" type="password" autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} required />
+                </div>
+                <RequisitosPassword password={nueva} confirmacion={confirmar} />
+                <div className="fila fila--fin">
+                  <Button variant="ghost" onClick={cerrarFormularioPassword} disabled={guardandoPassword}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" disabled={guardandoPassword || !actual || !cumple}>
+                    {guardandoPassword ? 'Actualizando…' : 'Actualizar contraseña'}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            <div className="fila-ajuste">
+              <div className="fila-ajuste__textos">
+                <span className="etiqueta">Sesiones abiertas</span>
+                <span className="nota">Equipos con tu sesión iniciada.</span>
+              </div>
+              <Marcador titulo="La API aún no lista ni cierra las sesiones de otros equipos" />
+            </div>
+          </Tarjeta>
+        </div>
+
+        <div className="pila">
+          <Tarjeta titulo="Rol y permisos" extra={<Badge tone="role">{NOMBRE_ROL[user.rol]}</Badge>}>
+            <div className="pila pila--sm">
+              <span className="nota">{permisos.titulo}</span>
+              <div className="perfil__chips">
+                {permisos.chips.map((c) => (
+                  <Badge key={c}>{c}</Badge>
+                ))}
+              </div>
+            </div>
+            <hr className="tarjeta__divisor" />
+            <div className="pila pila--sm">
+              {permisos.filas.map(([etiqueta, valor]) => (
+                <div key={etiqueta} className="fila-dato">
+                  <span className="fila-dato__etiqueta">{etiqueta}</span>
+                  <span className="fila-dato__valor">{valor}</span>
+                </div>
+              ))}
+            </div>
+          </Tarjeta>
+
+          {datosModulo && (
+            <Tarjeta titulo={datosModulo.titulo} extra={<Marcador titulo={datosModulo.detalle} />}>
+              <p className="nota">{datosModulo.detalle}</p>
+            </Tarjeta>
+          )}
+
+          {user.rol === 'ADMIN' && (
+            <Tarjeta titulo="Este mes" extra={<Marcador titulo="Indicadores del período: módulo dashboard (Integrante 4)" />}>
+              <p className="nota">Tu actividad del mes aparecerá aquí cuando el módulo de reportes la entregue.</p>
+            </Tarjeta>
+          )}
+        </div>
       </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '24px' }}>
-        {/* Tarjeta 1: Información de Cuenta y Rol */}
-        <section
-          style={{
-            backgroundColor: 'var(--color-surface)',
-            padding: '24px',
-            borderRadius: 'var(--radius-lg, 12px)',
-            border: 'var(--border-width) solid var(--color-border)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: 600 }}>Información de cuenta</h2>
-            <Badge tone="role">{user.rol}</Badge>
-          </div>
-
-          <form onSubmit={handleGuardarNombre}>
-            {mensajeNombre && (
-              <div style={{ padding: '10px', backgroundColor: 'var(--color-success-soft)', color: 'var(--color-success)', borderRadius: '6px', fontSize: '12px', marginBottom: '16px' }}>
-                {mensajeNombre}
-              </div>
-            )}
-            {errorNombre && (
-              <div style={{ padding: '10px', backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)', borderRadius: '6px', fontSize: '12px', marginBottom: '16px' }}>
-                {errorNombre}
-              </div>
-            )}
-
-            <Field
-              label="Correo electrónico"
-              type="email"
-              value={user.email}
-              disabled
-              helperText="El correo institucional solo puede ser modificado por un Administrador."
-            />
-
-            <Field
-              label="Nombre completo"
-              type="text"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              required
-            />
-
-            <Button type="submit" variant="primary" disabled={actualizandoNombre || nombre === user.nombre}>
-              {actualizandoNombre ? 'Guardando…' : 'Guardar cambios'}
-            </Button>
-          </form>
-        </section>
-
-        {/* Tarjeta 2: Cambiar Contraseña */}
-        <section
-          style={{
-            backgroundColor: 'var(--color-surface)',
-            padding: '24px',
-            borderRadius: 'var(--radius-lg, 12px)',
-            border: 'var(--border-width) solid var(--color-border)',
-          }}
-        >
-          <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Cambiar contraseña</h2>
-
-          <form onSubmit={handleCambiarPassword}>
-            {mensajePass && (
-              <div style={{ padding: '10px', backgroundColor: 'var(--color-success-soft)', color: 'var(--color-success)', borderRadius: '6px', fontSize: '12px', marginBottom: '16px' }}>
-                {mensajePass}
-              </div>
-            )}
-            {errorPass && (
-              <div style={{ padding: '10px', backgroundColor: 'var(--color-danger-soft)', color: 'var(--color-danger)', borderRadius: '6px', fontSize: '12px', marginBottom: '16px' }}>
-                {errorPass}
-              </div>
-            )}
-
-            <Field
-              label="Contraseña actual"
-              type="password"
-              value={actual}
-              onChange={(e) => setActual(e.target.value)}
-              required
-            />
-
-            <Field
-              label="Nueva contraseña"
-              type="password"
-              value={nueva}
-              onChange={(e) => setNueva(e.target.value)}
-              required
-              helperText="Mínimo 8 caracteres, al menos una letra y un número."
-            />
-
-            <Field
-              label="Confirmar nueva contraseña"
-              type="password"
-              value={confirmar}
-              onChange={(e) => setConfirmar(e.target.value)}
-              required
-            />
-
-            <Button type="submit" variant="primary" disabled={cambiandoPass || !actual || !nueva || !confirmar}>
-              {cambiandoPass ? 'Actualizando…' : 'Actualizar contraseña'}
-            </Button>
-          </form>
-        </section>
-
-        {/* Nota para Integrante 2 sobre datos de rol extendidos */}
-        {(user.rol === 'TECNICO' || user.rol === 'CLIENTE') && (
-          <div style={{ padding: '16px', backgroundColor: 'var(--color-fill-subtle)', borderRadius: '8px', fontSize: '12px', color: 'var(--color-text-muted)' }}>
-            💡 <strong>Nota arquitectónica:</strong> Los detalles extendidos de tu perfil ({user.rol === 'TECNICO' ? 'especialidades y capacidad de atención' : 'razón social y sedes'}) serán conectados por el <strong>Integrante 2</strong> en sus respectivos módulos (<code>technicians</code> / <code>clients</code>).
-          </div>
-        )}
-      </div>
-    </div>
+    </>
   );
 };
