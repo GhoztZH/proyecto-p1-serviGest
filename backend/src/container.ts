@@ -31,7 +31,6 @@ export function createContainer(): AppContainer {
     historial: { registrar: async () => {}, listar: async () => [] },
     eventos: { publicar: async () => {} },
     parametros: { numero: async (_clave, porDefecto) => porDefecto },
-    asignaciones: { listarPorSolicitud: async () => [] },
     uploadsDir: process.env.UPLOADS_DIR ?? path.resolve(process.cwd(), 'uploads'),
     zonaHoraria: process.env.TIMEZONE ?? 'America/Guayaquil',
   });
