@@ -71,3 +71,8 @@ export const reaperturaSchema = z.object({
 export const comentarioSchema = z.object({
   comentario: textoRequerido('El comentario', 2, 2000),
 });
+
+export const asignarTecnicoSchema = z.object({
+  tecnico_id: enteroPositivo('El técnico'),
+  motivo: z.string().trim().max(500, 'Máximo 500 caracteres').nullish(),
+});

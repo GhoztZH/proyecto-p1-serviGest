@@ -1,12 +1,14 @@
 import { Router, type Request, type RequestHandler } from 'express';
-import { authOf, idParam, parse } from '../../../../shared/http/http.js';
+import { authOf, idParam, parse, requireRoles } from '../../../../shared/http/http.js';
 import type { AdjuntarArchivosUseCase, ComentarSolicitudUseCase } from '../../application/use-cases/aportar-solicitud.js';
+import type { AsignarTecnicoUseCase, SugerirTecnicosUseCase } from '../../application/use-cases/asignar-tecnico.js';
 import type { CambiarEstadoUseCase, ReabrirSolicitudUseCase } from '../../application/use-cases/cambiar-estado.js';
 import type { ConsultarSolicitudesUseCase } from '../../application/use-cases/consultar-solicitudes.js';
 import type { RegistrarSolicitudUseCase } from '../../application/use-cases/registrar-solicitud.js';
 import type { ArchivoSubido } from '../../domain/entities/solicitud.js';
 import type { AlmacenAdjuntos } from '../../domain/interfaces/solicitud.repository.js';
 import {
+  asignarTecnicoSchema,
   cambioEstadoSchema,
   comentarioSchema,
   filtroSolicitudesSchema,
@@ -21,6 +23,8 @@ export interface SolicitudUseCases {
   reabrir: ReabrirSolicitudUseCase;
   comentar: ComentarSolicitudUseCase;
   adjuntar: AdjuntarArchivosUseCase;
+  asignar: AsignarTecnicoUseCase;
+  sugerirTecnicos: SugerirTecnicosUseCase;
 }
 
 function archivosDe(req: Request): ArchivoSubido[] {
@@ -81,6 +85,15 @@ export function solicitudRoutes(
 
   router.get('/solicitudes/:id', async (req, res) => {
     res.json(await uc.consultar.detalle(authOf(req), idParam(req)));
+  });
+
+  router.post('/solicitudes/:id/asignar', requireRoles('ADMIN', 'COORDINADOR'), async (req, res) => {
+    const entrada = parse(asignarTecnicoSchema, req.body);
+    res.status(201).json(await uc.asignar.execute(authOf(req), idParam(req), entrada));
+  });
+
+  router.get('/solicitudes/:id/tecnicos-sugeridos', requireRoles('ADMIN', 'COORDINADOR'), async (req, res) => {
+    res.json(await uc.sugerirTecnicos.execute(authOf(req), idParam(req)));
   });
 
   router.patch('/solicitudes/:id/estado', async (req, res) => {

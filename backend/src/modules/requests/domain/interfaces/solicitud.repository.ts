@@ -87,13 +87,52 @@ export interface AsignacionVista {
   fecha_fin: Date | null;
 }
 
+export interface TecnicoAsignacionInfo {
+  id: number;
+  nombre: string;
+  activo: boolean;
+  disponible: boolean;
+  max_solicitudes_activas: number;
+  carga_actual: number;
+  especialidades: number[];
+}
+
+export interface TecnicoSugerido {
+  id: number;
+  nombre: string;
+  carga_actual: number;
+  max_solicitudes_activas: number;
+  disponible: boolean;
+  elegible: boolean;
+  motivos: string[];
+}
+
 /**
- * Puerto de lectura de asignaciones.
- * ⚠️  DEPENDENCIA_INT2: El módulo `assignments` (Int. 2) debe implementar
- * esta interfaz para que el detalle de solicitud muestre el historial de asignaciones.
+ * Puerto de lectura de técnicos para asignación.
+ * ⚠️  DEPENDENCIA_INT2: El módulo `technicians` (Int. 2) puede proveer esta
+ * implementación; mientras tanto `PgTecnicoAsignacionReader` consulta directamente.
+ */
+export interface TecnicoAsignacionReader {
+  buscarParaAsignacion(tecnicoId: number): Promise<TecnicoAsignacionInfo | undefined>;
+  listarPorEspecialidad(especialidadId: number): Promise<TecnicoAsignacionInfo[]>;
+}
+
+/**
+ * Puerto de lectura y escritura de asignaciones de solicitudes.
  */
 export interface AsignacionesLectura {
   listarPorSolicitud(solicitudId: number): Promise<AsignacionVista[]>;
+}
+
+export interface AsignacionRepository extends AsignacionesLectura {
+  cerrarActiva(solicitudId: number, fechaFin: Date): Promise<void>;
+  crear(datos: {
+    solicitudId: number;
+    tecnicoId: number;
+    asignadoPor: number;
+    motivo: string | null;
+    fechaAsignacion: Date;
+  }): Promise<number>;
 }
 
 export interface AlmacenAdjuntos {

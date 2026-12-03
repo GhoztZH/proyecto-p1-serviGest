@@ -128,3 +128,13 @@ export interface SolicitudNueva {
   descripcion: string;
   equipo_afectado: string;
 }
+
+export interface TecnicoSugerido {
+  id: number;
+  nombre: string;
+  carga_actual: number;
+  max_solicitudes_activas: number;
+  disponible: boolean;
+  elegible: boolean;
+  motivos: string[];
+}
