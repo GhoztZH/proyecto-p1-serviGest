@@ -15,6 +15,8 @@ import { UsuariosPage } from './modules/users/pages/UsuariosPage.js';
 import { NuevaSolicitudPage } from './modules/requests/pages/NuevaSolicitudPage.js';
 import { SolicitudDetallePage } from './modules/requests/pages/SolicitudDetallePage.js';
 import { SolicitudesPage } from './modules/requests/pages/SolicitudesPage.js';
+// Rol técnico: disponibilidad
+import { DisponibilidadPage } from './modules/technicians/pages/DisponibilidadPage.js';
 
 /** Redirección al inicio correspondiente por rol */
 const RedireccionInicio: React.FC = () => {
@@ -39,7 +41,6 @@ const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas
   { ruta: '/notifications', titulo: 'Notificaciones', descripcion: 'Avisos del rol y panel rápido de la campana.', pantallas: 'A10 · CO7 · T4 · C4', integrante: 4 },
   { ruta: '/settings', titulo: 'Configuración', descripcion: 'Preferencias personales: apariencia, idioma y avisos.', pantallas: 'A11 · CO9 · T6 · C7' },
   { ruta: '/help', titulo: 'Ayuda', descripcion: 'Preguntas frecuentes, guías cortas y contacto con soporte.', pantallas: 'C6' },
-  { ruta: '/availability', titulo: 'Disponibilidad', descripcion: 'Disponibilidad del técnico para recibir solicitudes (aún sin diseño en Figma).' },
 ];
 
 export function App() {
@@ -81,6 +82,15 @@ export function App() {
             <Route path="/solicitudes" element={<Navigate to="/requests" replace />} />
             <Route path="/solicitudes/nueva" element={<Navigate to="/requests/new" replace />} />
             <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
+
+            <Route
+              path="/availability"
+              element={
+                <RutaProtegida rolesPermitidos={['TECNICO']}>
+                  <DisponibilidadPage />
+                </RutaProtegida>
+              }
+            />
 
             {PENDIENTES.map(({ ruta, ...p }) => (
               <Route key={ruta} path={ruta} element={<ModuloPendiente {...p} />} />

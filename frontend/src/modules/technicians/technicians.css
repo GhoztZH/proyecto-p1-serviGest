@@ -1,0 +1,20 @@
+/* Estilos propios del módulo technicians. Solo tokens. */
+
+.tecnico__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.tecnico__ajuste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.tecnico__ajuste-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
