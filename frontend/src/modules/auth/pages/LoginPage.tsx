@@ -7,6 +7,7 @@ import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { authService } from '../services/auth.service.js';
 import { AccesoLayout } from '../components/AccesoLayout.js';
+import { tomarAvisoSesion } from '../../../shared/utils/avisoSesion.js';
 
 /** Inicio de sesión para el equipo interno (Administrador, Coordinador, Técnico). */
 export const LoginPage: React.FC = () => {
@@ -19,6 +20,7 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aviso] = useState<string | null>(() => tomarAvisoSesion());
 
   if (isAuthenticated) return <Navigate to={destino} replace />;
 
@@ -38,6 +40,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <AccesoLayout titulo="Acceso al sistema" subtitulo="Ingresa con tu correo institucional">
+      {aviso && !error && <Aviso tono="info" titulo="Tu sesión se cerró">{aviso}</Aviso>}
       {error && <Aviso tono="error" titulo="No pudimos iniciar tu sesión">{error}</Aviso>}
 
       <form className="pila" onSubmit={enviar}>

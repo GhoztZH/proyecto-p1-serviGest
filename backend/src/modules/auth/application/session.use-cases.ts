@@ -44,7 +44,7 @@ export class LoginUseCase {
 
     await this.cuentas.registrarAcceso(cuenta.id);
     await this.audit.registrar({ usuarioId: cuenta.id, entidad: 'sesion', entidadId: cuenta.id, accion: 'LOGIN', ip });
-    return { token: this.tokens.emitir(cuenta.id).token, usuario: aPerfil(cuenta) };
+    return { token: this.tokens.emitir(cuenta.id, cuenta.password_hash).token, usuario: aPerfil(cuenta) };
   }
 }
 
@@ -60,6 +60,11 @@ export class ResolveSessionUseCase {
     if (await this.sesiones.estaRevocado(verificado.jti)) throw new UnauthorizedError('La sesión fue cerrada');
     const cuenta = await this.cuentas.buscarCredencialesPorId(verificado.usuarioId);
     if (!cuenta || !cuenta.activo) throw new UnauthorizedError('La sesión ya no es válida');
+    // Cambio de contraseña (propio, por el administrador o por restablecimiento): las sesiones
+    // abiertas con la contraseña anterior quedan cerradas y hay que volver a iniciar sesión.
+    if (!this.tokens.credencialVigente(verificado, cuenta.password_hash)) {
+      throw new UnauthorizedError('Tu contraseña cambió. Inicia sesión de nuevo');
+    }
     return { user: aAuthUser(cuenta), token: verificado };
   }
 }

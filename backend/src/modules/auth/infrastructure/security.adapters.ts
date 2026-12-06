@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import type { PasswordHasher } from '../../../shared/application/ports.js';
@@ -25,10 +25,25 @@ export class JwtTokenService implements TokenService {
     private readonly minutosVigencia: number,
   ) {}
 
-  emitir(usuarioId: number): TokenEmitido {
+  /**
+   * Huella de la contraseña vigente: HMAC del hash guardado con el secreto del servidor.
+   * Va dentro del token (que es legible), por eso no se usa el hash tal cual: sin el secreto no revela nada.
+   */
+  private huella(passwordHash: string): string {
+    return createHmac('sha256', this.secret).update(passwordHash).digest('base64url').slice(0, 22);
+  }
+
+  credencialVigente(token: TokenVerificado, passwordHash: string): boolean {
+    if (!token.credencial) return false;
+    const esperada = Buffer.from(this.huella(passwordHash));
+    const recibida = Buffer.from(token.credencial);
+    return esperada.length === recibida.length && timingSafeEqual(esperada, recibida);
+  }
+
+  emitir(usuarioId: number, passwordHash: string): TokenEmitido {
     const jti = randomUUID();
     const expiraEn = new Date(Date.now() + this.minutosVigencia * 60_000);
-    const token = jwt.sign({}, this.secret, {
+    const token = jwt.sign({ pwd: this.huella(passwordHash) }, this.secret, {
       algorithm: 'HS256',
       subject: String(usuarioId),
       jwtid: jti,
@@ -43,7 +58,8 @@ export class JwtTokenService implements TokenService {
       if (typeof payload === 'string' || !payload.sub || !payload.jti || !payload.exp) throw new Error('claims');
       const usuarioId = Number(payload.sub);
       if (!Number.isInteger(usuarioId)) throw new Error('sub');
-      return { usuarioId, jti: payload.jti, expiraEn: new Date(payload.exp * 1000) };
+      const credencial = typeof payload.pwd === 'string' ? payload.pwd : null;
+      return { usuarioId, jti: payload.jti, expiraEn: new Date(payload.exp * 1000), credencial };
     } catch {
       throw new UnauthorizedError('El token no es válido o ha expirado');
     }

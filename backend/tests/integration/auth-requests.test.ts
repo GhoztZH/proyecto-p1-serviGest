@@ -41,7 +41,9 @@ describe('authentication and requests integration', () => {
         usuarioId: cuenta.id,
         jti: 'session-id',
         expiraEn: new Date('2030-01-01T00:00:00Z'),
+        credencial: 'huella',
       })),
+      credencialVigente: vi.fn(() => true),
     };
     const resolveSession = new ResolveSessionUseCase(accounts, sessions, tokens);
     const app = express();

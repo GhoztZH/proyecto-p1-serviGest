@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { guardarAvisoSesion } from '../utils/avisoSesion.js';
 
 /**
  * Cliente HTTP unificado para consumir la API de ODÍN.
@@ -26,6 +27,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      // Solo si había una sesión abierta (un login fallido también es 401 y no debe dejar aviso).
+      const habiaSesion = localStorage.getItem('token') !== null;
+      const motivo = error.response?.data?.error?.message as string | undefined;
+      if (habiaSesion && motivo) guardarAvisoSesion(motivo);
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {

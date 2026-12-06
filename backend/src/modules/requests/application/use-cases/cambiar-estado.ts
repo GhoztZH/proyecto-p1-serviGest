@@ -1,5 +1,6 @@
 import type { AuthUser } from '../../../../shared/domain/auth-user.js';
 import type { Estado } from '../../../../shared/domain/estados.js';
+import { ConflictError } from '../../../../shared/domain/errors.js';
 import type { SolicitudVista } from '../../domain/entities/solicitud.js';
 import { calcularFechaLimite } from '../../domain/rules/plazo.js';
 import {
@@ -27,6 +28,15 @@ export class CambiarEstadoUseCase {
     const { repo, historial, eventos, uow, clock, parametros } = this.deps;
     return uow.run(async () => {
       const actual = await cargarVisible(this.deps, user, id, true);
+
+      // Concurrencia optimista: la fila ya está bloqueada; si el cliente envió la versión que
+      // conocía y otro usuario la cambió desde entonces, se rechaza sin aplicar nada.
+      if (cambios.version !== undefined && cambios.version !== actual.version) {
+        throw new ConflictError('Otro usuario modificó la solicitud. Recarga para ver su estado actual', {
+          version_enviada: cambios.version,
+          version_actual: actual.version,
+        });
+      }
 
       validarTransicion(user, actual, cambios.estado);
       validarResolucion(cambios.resolucion, cambios.estado);

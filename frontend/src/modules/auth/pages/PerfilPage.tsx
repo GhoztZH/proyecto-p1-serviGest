@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext.js';
 import type { Rol } from '../../../shared/types/api.js';
 import { Field } from '../../../shared/components/atoms/Field.js';
@@ -15,6 +16,7 @@ import { authService } from '../services/auth.service.js';
 import { RequisitosPassword, requisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
 import { MiEmpresaCard } from '../../clients/components/MiEmpresaCard.js';
 import { FichaTecnicaTarjeta } from '../../technicians/components/PerfilTecnicoTarjeta.js';
+import { guardarAvisoSesion } from '../../../shared/utils/avisoSesion.js';
 import '../auth.css';
 
 /** Qué puede hacer cada rol (A3 · CO8 · T5 · C5, tarjeta "Rol y permisos"). */
@@ -59,7 +61,8 @@ const DATOS_DE_MODULO: Partial<Record<Rol, { titulo: string; detalle: string }>>
 
 /** A3 / CO8 / T5 / C5 · Mi perfil (común para los cuatro roles). */
 export const PerfilPage: React.FC = () => {
-  const { user, actualizarUsuario } = useAuth();
+  const { user, actualizarUsuario, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [nombre, setNombre] = useState(user?.nombre ?? '');
   const [guardandoNombre, setGuardandoNombre] = useState(false);
@@ -106,8 +109,11 @@ export const PerfilPage: React.FC = () => {
     setGuardandoPassword(true);
     try {
       await authService.cambiarPassword(actual, nueva);
-      setAvisoPassword({ tono: 'correcto', texto: 'Tu contraseña se actualizó.' });
-      cerrarFormularioPassword();
+      // El servidor invalida todas las sesiones abiertas con la contraseña anterior, incluida esta.
+      guardarAvisoSesion('Tu contraseña se actualizó. Inicia sesión con la nueva contraseña.');
+      logout();
+      navigate('/login', { replace: true });
+      return;
     } catch (err) {
       setAvisoPassword({ tono: 'error', texto: mensajeDeError(err, 'No se pudo cambiar la contraseña') });
     } finally {

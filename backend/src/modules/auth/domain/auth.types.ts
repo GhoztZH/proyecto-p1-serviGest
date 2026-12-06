@@ -30,11 +30,16 @@ export interface TokenVerificado {
   usuarioId: number;
   jti: string;
   expiraEn: Date;
+  /** Huella de la contraseña con la que se emitió el token (null en tokens sin ella). */
+  credencial: string | null;
 }
 
 export interface TokenService {
-  emitir(usuarioId: number): TokenEmitido;
+  /** Emite un token ligado a la contraseña vigente: si la contraseña cambia, el token deja de valer. */
+  emitir(usuarioId: number, passwordHash: string): TokenEmitido;
   verificar(token: string): TokenVerificado;
+  /** ¿El token se emitió con la contraseña que el usuario tiene ahora? */
+  credencialVigente(token: TokenVerificado, passwordHash: string): boolean;
 }
 
 /** Persistencia de revocaciones de token y restablecimientos de contraseña. */

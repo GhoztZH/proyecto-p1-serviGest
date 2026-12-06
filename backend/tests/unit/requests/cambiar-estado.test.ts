@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Clock, EventosSolicitud, HistorialSolicitudes, ParametrosOperativos } from '../../../src/shared/application/ports.js';
 import type { UnitOfWork } from '../../../src/shared/application/unit-of-work.js';
 import type { AuthUser } from '../../../src/shared/domain/auth-user.js';
-import { BusinessRuleError } from '../../../src/shared/domain/errors.js';
+import { BusinessRuleError, ConflictError } from '../../../src/shared/domain/errors.js';
 import type { Solicitud } from '../../../src/modules/requests/domain/entities/solicitud.js';
 import type { SolicitudRepository } from '../../../src/modules/requests/domain/interfaces/solicitud.repository.js';
 import { CambiarEstadoUseCase } from '../../../src/modules/requests/application/use-cases/cambiar-estado.js';
@@ -98,5 +98,31 @@ describe('change request state use case', () => {
 
     expect(repo.actualizar).not.toHaveBeenCalled();
     expect(eventos.publicar).not.toHaveBeenCalled();
+  });
+
+  it('rejects a stale version with 409 and changes nothing (optimistic concurrency)', async () => {
+    const { deps, repo, historial, eventos } = makeDependencies();
+
+    const error = await new CambiarEstadoUseCase(deps)
+      .execute(admin, base.id, { estado: 'EN_PROCESO', version: base.version + 1 })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ConflictError);
+    expect((error as ConflictError).status).toBe(409);
+    expect(repo.actualizar).not.toHaveBeenCalled();
+    expect(historial.registrar).not.toHaveBeenCalled();
+    expect(eventos.publicar).not.toHaveBeenCalled();
+  });
+
+  it('accepts the current version and also requests without version', async () => {
+    const conVersion = makeDependencies();
+    await expect(
+      new CambiarEstadoUseCase(conVersion.deps).execute(admin, base.id, { estado: 'EN_PROCESO', version: base.version }),
+    ).resolves.toMatchObject({ estado: 'EN_PROCESO' });
+
+    const sinVersion = makeDependencies();
+    await expect(new CambiarEstadoUseCase(sinVersion.deps).execute(admin, base.id, { estado: 'EN_PROCESO' })).resolves.toMatchObject({
+      estado: 'EN_PROCESO',
+    });
   });
 });
