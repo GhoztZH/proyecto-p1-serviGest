@@ -45,7 +45,7 @@ describe('login page', () => {
 
     fireEvent.change(screen.getByLabelText(/Correo de acceso/), { target: { value: profile.email } });
     fireEvent.change(screen.getByLabelText(/Contraseña/), { target: { value: 'StrongPass9' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
 
     expect(await screen.findByText('Sesión iniciada: Cliente')).toBeInTheDocument();
     expect(mocks.login).toHaveBeenCalledWith(profile.email, 'StrongPass9');

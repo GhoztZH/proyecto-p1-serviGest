@@ -8,7 +8,7 @@ import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { authService } from '../services/auth.service.js';
 import { AccesoLayout } from '../components/AccesoLayout.js';
 
-/** Inicio de sesión (sin diseño en Figma: sigue el estilo de las pantallas v2). */
+/** Inicio de sesión para el equipo interno (Administrador, Coordinador, Técnico). */
 export const LoginPage: React.FC = () => {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -37,7 +37,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <AccesoLayout titulo="Inicia sesión" subtitulo="Usa el correo y la contraseña que te entregó el administrador.">
+    <AccesoLayout titulo="Acceso al sistema" subtitulo="Ingresa con tu correo institucional">
       {error && <Aviso tono="error" titulo="No pudimos iniciar tu sesión">{error}</Aviso>}
 
       <form className="pila" onSubmit={enviar}>
@@ -66,9 +66,11 @@ export const LoginPage: React.FC = () => {
           </Link>
         </div>
         <Button type="submit" size="lg" bloque disabled={cargando}>
-          {cargando ? 'Ingresando…' : 'Ingresar'}
+          {cargando ? 'Iniciando sesión…' : 'Iniciar sesión'}
         </Button>
       </form>
+
+      <p className="nota acceso__ayuda">¿Problemas para ingresar? Contacta a tu administrador</p>
     </AccesoLayout>
   );
 };

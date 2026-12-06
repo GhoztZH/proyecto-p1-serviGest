@@ -5,15 +5,11 @@ import { OdinMark } from '../../../shared/components/atoms/OdinMark.js';
 
 /**
  * Plantilla de las pantallas de acceso (login, recuperar, restablecer).
- * No pertenecen a ningún rol: a la izquierda se presenta el sistema con los
- * cuatro colores de rol; a la derecha va el formulario.
+ * Acceso exclusivo para el equipo interno (Administrador, Coordinador,
+ * Técnico): el cliente tiene su propia página de inicio con su acceso
+ * embebido, separada de esta pantalla.
  */
-const ROLES = [
-  { nombre: 'Administrador', detalle: 'Usuarios, catálogos y auditoría', color: 'var(--color-role-admin)' },
-  { nombre: 'Coordinador', detalle: 'Aprueba, prioriza y asigna', color: 'var(--color-role-coordinador)' },
-  { nombre: 'Técnico', detalle: 'Atiende y resuelve', color: 'var(--color-role-tecnico)' },
-  { nombre: 'Cliente', detalle: 'Solicita y da seguimiento', color: 'var(--color-role-cliente)' },
-];
+const ROLES_INTERNOS = ['Administrador', 'Coordinador', 'Técnico'];
 
 export interface AccesoLayoutProps {
   icono?: React.ReactNode;
@@ -31,22 +27,14 @@ export const AccesoLayout: React.FC<AccesoLayoutProps> = ({ icono, titulo, subti
       </Link>
 
       <div className="acceso__lema">
-        <span className="sobretitulo">Gestión de solicitudes de servicio técnico</span>
-        <h2>Reporta la falla. Nosotros nos encargamos del resto.</h2>
-        <p className="texto-tenue">
-          Registra tu solicitud en minutos, te asignamos al técnico indicado según su especialidad y sigues cada avance con plazos de
-          atención claros.
-        </p>
+        <h2>El panel operativo de ODÍN.</h2>
+        <p className="texto-tenue">Acceso exclusivo para el equipo: administradores, coordinadores y técnicos de campo.</p>
       </div>
 
-      <ul className="acceso__roles" aria-label="Roles del sistema">
-        {ROLES.map((r) => (
-          <li key={r.nombre} className="acceso__rol">
-            <span className="acceso__rol-color" style={{ backgroundColor: r.color }} aria-hidden="true" />
-            <span className="acceso__rol-textos">
-              <span className="titulo-tarjeta">{r.nombre}</span>
-              <span className="nota">{r.detalle}</span>
-            </span>
+      <ul className="acceso__roles" aria-label="Roles con acceso al panel">
+        {ROLES_INTERNOS.map((rol) => (
+          <li key={rol} className="acceso__rol">
+            {rol}
           </li>
         ))}
       </ul>

@@ -259,8 +259,15 @@
   justify-content: space-between;
   gap: var(--space-2xl);
   padding: var(--space-2xl) 56px;
-  background-color: var(--color-surface);
-  border-right: var(--border-width) solid var(--color-border);
+  /* Panel de marca siempre oscuro: es la puerta del equipo interno, no sigue
+     el tema claro/oscuro de la aplicación. */
+  background-color: #0e1116;
+  color: #eceff4;
+}
+
+.acceso__presentacion .marca,
+.acceso__presentacion .marca__logo {
+  color: #eceff4;
 }
 
 .acceso__lema {
@@ -273,28 +280,34 @@
 .acceso__lema h2 {
   font-size: 28px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.18;
+  color: #eceff4;
+}
+
+.acceso__lema .texto-tenue {
+  color: #c8ccd6;
 }
 
 .acceso__roles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
   max-width: 440px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
 .acceso__rol {
-  display: flex;
-  gap: var(--space-md);
-  padding: var(--space-md);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.acceso__rol-color {
-  width: 4px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
   border-radius: var(--radius-full);
-  flex-shrink: 0;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: var(--border-width) solid rgba(255, 255, 255, 0.18);
+  font-size: var(--text-nota-size);
+  font-weight: 600;
+  color: #eceff4;
 }
 
 .acceso__formulario {
@@ -330,7 +343,7 @@
 
 .acceso__pie {
   font-size: var(--text-nota-size);
-  color: var(--color-text-muted);
+  color: #8891a1;
 }
 
 @media (max-width: 1024px) {

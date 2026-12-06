@@ -1,9 +1,7 @@
 /* Estilos propios del módulo auth (acceso y perfil). Solo tokens. */
 
-.acceso__rol-textos {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.acceso__ayuda {
+  text-align: center;
 }
 
 .perfil__cabecera {
