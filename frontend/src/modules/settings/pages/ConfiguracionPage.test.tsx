@@ -5,8 +5,8 @@ import { ConfiguracionPage } from './ConfiguracionPage.js';
 
 const mocks = vi.hoisted(() => ({ listarSedes: vi.fn() }));
 
-vi.mock('../../clients/services/client.service.js', () => ({
-  clientService: {
+vi.mock('../../clients/services/cliente.service.js', () => ({
+  clienteService: {
     listarSedes: mocks.listarSedes,
   },
 }));

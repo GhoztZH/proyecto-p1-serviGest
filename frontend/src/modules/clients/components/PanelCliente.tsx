@@ -1,53 +1,29 @@
-import React, { useState } from 'react';
-import { Building2, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Building2, MapPin } from 'lucide-react';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Button } from '../../../shared/components/atoms/Button.js';
 import { Field } from '../../../shared/components/atoms/Field.js';
 import { Interruptor } from '../../../shared/components/atoms/Interruptor.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
-import { RequisitosPassword, requisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores.js';
-import { clientService } from '../services/client.service.js';
-import type { ClienteActualizar, ClienteDetalle, SedeNueva } from '../types/client.types.js';
-import { PanelSedes } from './PanelSedes.js';
+import { clienteService } from '../services/cliente.service.js';
+import type { ClienteCambios, ClienteConSedes, Sede } from '../types/cliente.types.js';
+import { MENSAJE_IDENTIFICACION, identificacionConFormato } from '../utils.js';
 
-export type ModoPanelCliente =
-  | { modo: 'vacio' }
-  | { modo: 'crear' }
-  | { modo: 'detalle'; cliente: ClienteDetalle };
+export type ModoPanelCliente = { modo: 'vacio' } | { modo: 'ver'; id: number } | { modo: 'editar'; cliente: ClienteConSedes };
 
 interface PanelClienteProps {
   estado: ModoPanelCliente;
-  puedeEditar: boolean;
-  cargandoDetalle?: boolean;
+  /** Solo el ADMIN edita clientes y sedes. */
+  editable: boolean;
   alCerrar: () => void;
-  alGuardar: (mensaje: string, clienteIdSeleccionado?: number | null) => void;
-  alRefrescarDetalle: (clienteId: number, mensaje: string) => void;
+  alGuardar: (mensaje: string) => void;
+  alEditar: (cliente: ClienteConSedes) => void;
 }
 
-/** Formulario lateral para crear (A8), editar (A7/A8) o consultar (CO6) clientes y sus sedes. */
-export const PanelCliente: React.FC<PanelClienteProps> = ({
-  estado,
-  puedeEditar,
-  cargandoDetalle,
-  alCerrar,
-  alGuardar,
-  alRefrescarDetalle,
-}) => {
-  if (cargandoDetalle) {
-    return (
-      <aside className="panel-lateral">
-        <Tarjeta as="div">
-          <div className="estado-vacio">
-            <Building2 aria-hidden="true" />
-            <span>Cargando datos del cliente…</span>
-          </div>
-        </Tarjeta>
-      </aside>
-    );
-  }
-
+/** Panel lateral de A7 (ADMIN) y CO6 (COORDINADOR, solo lectura). */
+export const PanelCliente: React.FC<PanelClienteProps> = ({ estado, editable, alCerrar, alGuardar, alEditar }) => {
   if (estado.modo === 'vacio') {
     return (
       <aside className="panel-lateral">
@@ -55,461 +31,336 @@ export const PanelCliente: React.FC<PanelClienteProps> = ({
           <div className="estado-vacio">
             <Building2 aria-hidden="true" />
             <span className="titulo-tarjeta">Ningún cliente elegido</span>
-            <span>
-              {puedeEditar
-                ? 'Pulsa “Editar” en una fila o registra una empresa nueva.'
-                : 'Pulsa “Ver” en una fila para consultar sus datos y sedes.'}
-            </span>
+            <span>Elige una fila para ver sus datos y sedes.</span>
           </div>
         </Tarjeta>
       </aside>
     );
   }
-
-  if (estado.modo === 'crear') {
-    return (
-      <aside className="panel-lateral">
-        <FormularioCrearCliente alCerrar={alCerrar} alGuardar={alGuardar} />
-      </aside>
-    );
-  }
-
   return (
-    <aside className="panel-lateral pila">
-      {puedeEditar ? (
-        <FormularioEditarCliente cliente={estado.cliente} alCerrar={alCerrar} alGuardar={alGuardar} />
+    <aside className="panel-lateral">
+      {estado.modo === 'ver' ? (
+        <DetalleCliente id={estado.id} editable={editable} alEditar={alEditar} alGuardar={alGuardar} />
       ) : (
-        <DetalleSoloLectura cliente={estado.cliente} alCerrar={alCerrar} />
+        <FormularioCliente cliente={estado.cliente} alCerrar={alCerrar} alGuardar={alGuardar} />
       )}
-      <PanelSedes
-        clienteId={estado.cliente.id}
-        sedes={estado.cliente.sedes}
-        puedeEditar={puedeEditar}
-        alActualizar={(mensaje) => alRefrescarDetalle(estado.cliente.id, mensaje)}
-      />
     </aside>
   );
 };
 
-function FormularioCrearCliente({
-  alCerrar,
-  alGuardar,
-}: {
-  alCerrar: () => void;
-  alGuardar: (mensaje: string, clienteIdSeleccionado?: number | null) => void;
-}) {
-  const [identificacion, setIdentificacion] = useState('');
-  const [razonSocial, setRazonSocial] = useState('');
-  const [email, setEmail] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [direccion, setDireccion] = useState('');
-
-  const [sedes, setSedes] = useState<SedeNueva[]>([{ nombre: 'Matriz', direccion: '' }]);
-  const [crearCuenta, setCrearCuenta] = useState(true);
-  const [cuentaEmail, setCuentaEmail] = useState('');
-  const [cuentaPassword, setCuentaPassword] = useState('');
-
-  const [guardando, setGuardando] = useState(false);
+function DetalleCliente({ id, editable, alEditar, alGuardar }: { id: number; editable: boolean; alEditar: (c: ClienteConSedes) => void; alGuardar: (m: string) => void }) {
+  const [cliente, setCliente] = useState<ClienteConSedes | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [campos, setCampos] = useState<Record<string, string>>({});
+  const [version, setVersion] = useState(0);
+  const [sedeEnEdicion, setSedeEnEdicion] = useState<Sede | 'nueva' | null>(null);
 
-  const sedesValidas = sedes.filter((s) => s.nombre.trim() || s.direccion.trim());
-  const { cumple: passwordCumple } = requisitosPassword(cuentaPassword);
+  useEffect(() => {
+    let vigente = true;
+    clienteService
+      .obtener(id)
+      .then((c) => vigente && setCliente(c))
+      .catch((err) => vigente && setError(mensajeDeError(err, 'No se pudo cargar el cliente')));
+    return () => {
+      vigente = false;
+    };
+  }, [id, version]);
 
-  const enviar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    const errLocal: Record<string, string> = {};
-    if (!/^\d{10}(\d{3})?$/.test(identificacion.trim())) {
-      errLocal.identificacion = 'Ingresa 10 dígitos (cédula) o 13 dígitos (RUC)';
-    }
-    if (razonSocial.trim().length < 2) errLocal.razon_social = 'La razón social es obligatoria';
-    if (!email.trim()) errLocal.email = 'El correo empresarial es obligatorio';
-    if (crearCuenta && !cuentaEmail.trim()) errLocal['cuenta.email'] = 'El correo de acceso es obligatorio';
-    if (crearCuenta && !passwordCumple) errLocal['cuenta.password'] = 'La contraseña no cumple los requisitos';
+  if (error) return <Aviso tono="error">{error}</Aviso>;
+  if (!cliente) {
+    return (
+      <Tarjeta as="div">
+        <span className="nota">Cargando cliente…</span>
+      </Tarjeta>
+    );
+  }
 
-    setCampos(errLocal);
-    if (Object.keys(errLocal).length > 0) return;
-
-    setGuardando(true);
-    try {
-      const creado = await clientService.crear({
-        identificacion: identificacion.trim(),
-        razon_social: razonSocial.trim(),
-        email: email.trim(),
-        telefono: telefono.trim() || undefined,
-        direccion: direccion.trim() || undefined,
-        sedes: sedesValidas.map((s) => ({ nombre: s.nombre.trim(), direccion: s.direccion.trim() })),
-        cuenta: crearCuenta ? { email: cuentaEmail.trim(), password: cuentaPassword } : undefined,
-      });
-      alGuardar(`Se registró la empresa ${creado.razon_social}.`, creado.id);
-    } catch (err) {
-      setError(mensajeDeError(err, 'No se pudo registrar el cliente'));
-      setCampos(erroresDeCampos(err));
-      setGuardando(false);
-    }
+  const sedeGuardada = () => {
+    setSedeEnEdicion(null);
+    setVersion((v) => v + 1);
   };
 
   return (
-    <Tarjeta titulo="Nuevo cliente" as="div">
-      {error && <Aviso tono="error">{error}</Aviso>}
-      <form className="pila pila--md" onSubmit={enviar} noValidate>
-        <Field
-          label="Cédula o RUC"
-          value={identificacion}
-          onChange={(e) => setIdentificacion(e.target.value)}
-          error={campos.identificacion}
-          placeholder="0999999999001"
-          maxLength={13}
-          required
-          autoFocus
-        />
-        <Field
-          label="Razón social"
-          value={razonSocial}
-          onChange={(e) => setRazonSocial(e.target.value)}
-          error={campos.razon_social}
-          placeholder="Empresa S.A."
-          required
-        />
-        <Field
-          label="Correo empresarial"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={campos.email}
-          helperText="Correo comercial de la empresa; puede diferir del correo de acceso."
-          required
-        />
-        <Field
-          label="Teléfono"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          error={campos.telefono}
-          placeholder="042000000"
-        />
-        <Field
-          label="Dirección principal"
-          value={direccion}
-          onChange={(e) => setDireccion(e.target.value)}
-          error={campos.direccion}
-          placeholder="Av. Principal 100"
-        />
-
-        <hr className="tarjeta__divisor" />
-
-        <div className="pila pila--sm">
-          <div className="fila fila--entre">
-            <span className="etiqueta">Sedes iniciales</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSedes((prev) => [...prev, { nombre: '', direccion: '' }])}
-            >
-              <Plus aria-hidden="true" />
-              Sede
-            </Button>
-          </div>
-          {campos.sedes && <span className="campo__mensaje campo__mensaje--error">{campos.sedes}</span>}
-          {sedes.map((sede, idx) => (
-            <div key={idx} className="sede-form-inline">
-              <div className="fila fila--entre">
-                <span className="nota">Sede {idx + 1}</span>
-                {sedes.length > 1 && (
-                  <button
-                    type="button"
-                    className="enlace"
-                    aria-label={`Quitar sede ${idx + 1}`}
-                    onClick={() => setSedes((prev) => prev.filter((_, j) => j !== idx))}
-                  >
-                    <Trash2 aria-hidden="true" size={14} />
-                  </button>
-                )}
-              </div>
-              <Field
-                label="Nombre"
-                value={sede.nombre}
-                onChange={(e) =>
-                  setSedes((prev) => prev.map((item, j) => (j === idx ? { ...item, nombre: e.target.value } : item)))
-                }
-                placeholder="Matriz"
-              />
-              <Field
-                label="Dirección"
-                value={sede.direccion}
-                onChange={(e) =>
-                  setSedes((prev) => prev.map((item, j) => (j === idx ? { ...item, direccion: e.target.value } : item)))
-                }
-                placeholder="Av. Principal 100"
-              />
-            </div>
-          ))}
+    <Tarjeta
+      titulo={cliente.razon_social}
+      as="div"
+      extra={
+        editable && (
+          <button type="button" className="enlace" onClick={() => alEditar(cliente)}>
+            Editar cliente
+          </button>
+        )
+      }
+    >
+      <div className="pila pila--sm">
+        <div className="fila-dato">
+          <span className="fila-dato__etiqueta">Identificación</span>
+          <span className="fila-dato__valor">{cliente.identificacion}</span>
         </div>
-
-        <hr className="tarjeta__divisor" />
-
+        <div className="fila-dato">
+          <span className="fila-dato__etiqueta">Correo</span>
+          <span className="fila-dato__valor">{cliente.email}</span>
+        </div>
+        <div className="fila-dato">
+          <span className="fila-dato__etiqueta">Teléfono</span>
+          <span className="fila-dato__valor">{cliente.telefono ?? '—'}</span>
+        </div>
+        <div className="fila-dato">
+          <span className="fila-dato__etiqueta">Cuenta de acceso</span>
+          <span className="fila-dato__valor">{cliente.cuenta_email ?? 'Sin cuenta'}</span>
+        </div>
+        {!cliente.activo && <Badge tone="warning">Inactivo</Badge>}
+      </div>
+      <hr className="tarjeta__divisor" />
+      <div className="pila pila--sm">
         <div className="fila fila--entre">
-          <label className="etiqueta" htmlFor="crear-cuenta-cliente">
-            Crear cuenta de acceso
-          </label>
-          <Interruptor
-            id="crear-cuenta-cliente"
-            activo={crearCuenta}
-            alCambiar={setCrearCuenta}
-            etiqueta="Crear cuenta de acceso"
-          />
+          <span className="titulo-tarjeta">Sedes ({cliente.sedes.length})</span>
+          <span className="nota">{cliente.total_solicitudes} solicitudes en total</span>
         </div>
-
-        {crearCuenta && (
-          <div className="pila pila--sm">
-            <Field
-              label="Correo de acceso (login)"
-              type="email"
-              value={cuentaEmail}
-              onChange={(e) => setCuentaEmail(e.target.value)}
-              error={campos['cuenta.email']}
-              placeholder="cliente@empresa.ec"
-              required
-            />
-            <Field
-              label="Contraseña inicial"
-              type="password"
-              autoComplete="new-password"
-              value={cuentaPassword}
-              onChange={(e) => setCuentaPassword(e.target.value)}
-              error={campos['cuenta.password']}
-              required
-            />
-            <RequisitosPassword password={cuentaPassword} />
-          </div>
+        {cliente.sedes.length === 0 && <span className="nota">Este cliente aún no tiene sedes.</span>}
+        {cliente.sedes.map((s, i) =>
+          sedeEnEdicion !== 'nueva' && sedeEnEdicion?.id === s.id ? (
+            <FormularioSede key={s.id} clienteId={cliente.id} sede={s} alCerrar={() => setSedeEnEdicion(null)} alGuardar={sedeGuardada} alEliminar={alGuardar} />
+          ) : (
+            <div key={s.id} className="cliente__sede">
+              <MapPin aria-hidden="true" />
+              <div className="cliente__sede-textos">
+                <span className="persona__nombre">
+                  {s.nombre} {i === 0 && <Badge>Principal</Badge>} {!s.activo && <Badge tone="warning">Inactiva</Badge>}
+                </span>
+                <span className="nota">{s.direccion}</span>
+              </div>
+              {editable && (
+                <button type="button" className="enlace" onClick={() => setSedeEnEdicion(s)} aria-label={`Editar sede ${s.nombre}`}>
+                  Editar
+                </button>
+              )}
+            </div>
+          ),
         )}
-
-        <div className="panel-lateral__acciones">
-          <Button variant="ghost" onClick={alCerrar} disabled={guardando}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={guardando}>
-            {guardando ? 'Creando…' : 'Crear cliente'}
-          </Button>
-        </div>
-      </form>
+        {editable &&
+          (sedeEnEdicion === 'nueva' ? (
+            <FormularioSede clienteId={cliente.id} sede={null} alCerrar={() => setSedeEnEdicion(null)} alGuardar={sedeGuardada} />
+          ) : (
+            <Button variant="secondary" bloque onClick={() => setSedeEnEdicion('nueva')}>
+              + Agregar sede
+            </Button>
+          ))}
+      </div>
     </Tarjeta>
   );
 }
 
-function FormularioEditarCliente({
-  cliente,
+function FormularioSede({
+  clienteId,
+  sede,
   alCerrar,
   alGuardar,
+  alEliminar,
 }: {
-  cliente: ClienteDetalle;
+  clienteId: number;
+  sede: Sede | null;
   alCerrar: () => void;
-  alGuardar: (mensaje: string, clienteIdSeleccionado?: number | null) => void;
+  alGuardar: () => void;
+  alEliminar?: (mensaje: string) => void;
 }) {
-  const [identificacion, setIdentificacion] = useState(cliente.identificacion);
-  const [razonSocial, setRazonSocial] = useState(cliente.razon_social);
-  const [email, setEmail] = useState(cliente.email);
-  const [telefono, setTelefono] = useState(cliente.telefono ?? '');
-  const [direccion, setDireccion] = useState(cliente.direccion ?? '');
-  const [activo, setActivo] = useState(cliente.activo);
-
+  const [nombre, setNombre] = useState(sede?.nombre ?? '');
+  const [direccion, setDireccion] = useState(sede?.direccion ?? '');
+  const [activo, setActivo] = useState(sede?.activo ?? true);
   const [guardando, setGuardando] = useState(false);
-  const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [campos, setCampos] = useState<Record<string, string>>({});
 
-  const cambios: ClienteActualizar = {};
-  if (identificacion.trim() !== cliente.identificacion) cambios.identificacion = identificacion.trim();
-  if (razonSocial.trim() !== cliente.razon_social) cambios.razon_social = razonSocial.trim();
-  if (email.trim() !== cliente.email) cambios.email = email.trim();
-  if ((telefono.trim() || null) !== cliente.telefono) cambios.telefono = telefono.trim() || null;
-  if ((direccion.trim() || null) !== cliente.direccion) cambios.direccion = direccion.trim() || null;
-  if (activo !== cliente.activo) cambios.activo = activo;
-
-  const hayCambios = Object.keys(cambios).length > 0;
-
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hayCambios) return;
-    setError(null);
-    setCampos({});
     setGuardando(true);
+    setError(null);
     try {
-      await clientService.actualizar(cliente.id, cambios);
-      alGuardar(`Se actualizaron los datos de ${razonSocial.trim()}.`, cliente.id);
+      const d = { nombre: nombre.trim(), direccion: direccion.trim() };
+      if (sede) await clienteService.actualizarSede(clienteId, sede.id, { ...d, activo });
+      else await clienteService.crearSede(clienteId, d);
+      alGuardar();
     } catch (err) {
-      setError(mensajeDeError(err, 'No se pudieron guardar los cambios'));
       setCampos(erroresDeCampos(err));
+      setError(mensajeDeError(err, 'No se pudo guardar la sede'));
       setGuardando(false);
     }
   };
 
   const eliminar = async () => {
-    setError(null);
+    if (!sede) return;
     setGuardando(true);
+    setError(null);
     try {
-      await clientService.eliminar(cliente.id);
-      alGuardar(`Se eliminó el cliente ${cliente.razon_social}.`, null);
+      await clienteService.eliminarSede(clienteId, sede.id);
+      alEliminar?.(`Se eliminó la sede ${sede.nombre}.`);
     } catch (err) {
-      setError(mensajeDeError(err, 'No se pudo eliminar el cliente'));
-      setConfirmandoEliminar(false);
+      setError(mensajeDeError(err, 'No se pudo eliminar la sede'));
       setGuardando(false);
     }
   };
 
   return (
-    <Tarjeta
-      titulo="Editar cliente"
-      as="div"
-      extra={
-        <Badge tone={cliente.activo ? 'success' : 'warning'}>{cliente.activo ? 'Activo' : 'Inactivo'}</Badge>
-      }
-    >
+    <form className="cliente__sede pila pila--sm" onSubmit={guardar} noValidate>
+      <div className="cliente__sede-textos pila pila--sm">
+        {error && <Aviso tono="error">{error}</Aviso>}
+        <Field label="Nombre de la sede" value={nombre} onChange={(e) => setNombre(e.target.value)} error={campos.nombre} required autoFocus />
+        <Field label="Dirección" value={direccion} onChange={(e) => setDireccion(e.target.value)} error={campos.direccion} required />
+        {sede && (
+          <div className="fila fila--entre">
+            <span className="etiqueta">Sede activa</span>
+            <Interruptor activo={activo} alCambiar={setActivo} etiqueta="Sede activa" />
+          </div>
+        )}
+        <div className="fila fila--entre">
+          {sede ? (
+            <button type="button" className="enlace" onClick={eliminar} disabled={guardando}>
+              Eliminar sede
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="cliente__sede-acciones">
+            <Button variant="ghost" size="sm" onClick={alCerrar} disabled={guardando}>
+              Cancelar
+            </Button>
+            <Button type="submit" size="sm" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar sede'}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function FormularioCliente({ cliente, alCerrar, alGuardar }: { cliente: ClienteConSedes; alCerrar: () => void; alGuardar: (m: string) => void }) {
+  const [razon, setRazon] = useState(cliente.razon_social);
+  const [identificacion, setIdentificacion] = useState(cliente.identificacion);
+  const [email, setEmail] = useState(cliente.email);
+  const [telefono, setTelefono] = useState(cliente.telefono ?? '');
+  const [activo, setActivo] = useState(cliente.activo);
+  const [cuentaEmail, setCuentaEmail] = useState(cliente.cuenta_email ?? '');
+  const [cuentaPassword, setCuentaPassword] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [campos, setCampos] = useState<Record<string, string>>({});
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+
+  const enviar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!identificacionConFormato(identificacion)) {
+      setCampos({ identificacion: MENSAJE_IDENTIFICACION });
+      return;
+    }
+    const cambios: ClienteCambios = {};
+    if (razon.trim() !== cliente.razon_social) cambios.razon_social = razon.trim();
+    if (identificacion !== cliente.identificacion) cambios.identificacion = identificacion;
+    if (email.trim() !== cliente.email) cambios.email = email.trim();
+    if (telefono.trim() !== (cliente.telefono ?? '')) cambios.telefono = telefono.trim();
+    if (activo !== cliente.activo) cambios.activo = activo;
+    if (cuentaEmail.trim() && cuentaEmail.trim() !== (cliente.cuenta_email ?? '')) {
+      cambios.cuenta = { email: cuentaEmail.trim(), ...(cliente.cuenta_email ? {} : { password: cuentaPassword }) };
+    }
+    if (Object.keys(cambios).length === 0) {
+      alCerrar();
+      return;
+    }
+    setGuardando(true);
+    setError(null);
+    setCampos({});
+    try {
+      await clienteService.actualizar(cliente.id, cambios);
+      alGuardar(`Se guardaron los cambios de ${razon.trim()}.`);
+    } catch (err) {
+      setCampos(erroresDeCampos(err));
+      setError(mensajeDeError(err, 'No se pudo guardar el cliente'));
+      setGuardando(false);
+    }
+  };
+
+  const eliminar = async () => {
+    setGuardando(true);
+    setError(null);
+    try {
+      await clienteService.eliminar(cliente.id);
+      alGuardar(`Se eliminó el cliente ${cliente.razon_social}.`);
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo eliminar el cliente'));
+      setConfirmarEliminar(false);
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Tarjeta titulo="Editar cliente" as="div">
       {error && <Aviso tono="error">{error}</Aviso>}
-
-      <form className="pila pila--md" onSubmit={guardar} noValidate>
+      <form className="pila pila--md" onSubmit={enviar} noValidate>
+        <Field label="Nombre o razón social" value={razon} onChange={(e) => setRazon(e.target.value)} error={campos.razon_social} required />
         <Field
-          label="Cédula o RUC"
-          value={identificacion}
-          onChange={(e) => setIdentificacion(e.target.value)}
-          error={campos.identificacion}
+          label="Identificación (RUC o cédula)"
+          inputMode="numeric"
           maxLength={13}
+          value={identificacion}
+          onChange={(e) => setIdentificacion(e.target.value.replace(/\D/g, ''))}
+          error={campos.identificacion}
           required
         />
+        <Field label="Correo de contacto" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={campos.email} required />
+        <Field label="Teléfono" value={telefono} onChange={(e) => setTelefono(e.target.value)} error={campos.telefono} />
         <Field
-          label="Razón social"
-          value={razonSocial}
-          onChange={(e) => setRazonSocial(e.target.value)}
-          error={campos.razon_social}
-          required
-        />
-        <Field
-          label="Correo empresarial"
+          label="Correo de la cuenta de acceso"
           type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={campos.email}
-          required
+          value={cuentaEmail}
+          onChange={(e) => setCuentaEmail(e.target.value)}
+          error={campos['cuenta.email']}
+          helperText={cliente.cuenta_email ? 'Con este correo inicia sesión el cliente.' : 'Opcional: crea una cuenta para que el cliente registre solicitudes.'}
         />
-        <Field
-          label="Teléfono"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          error={campos.telefono}
-        />
-        <Field
-          label="Dirección"
-          value={direccion}
-          onChange={(e) => setDireccion(e.target.value)}
-          error={campos.direccion}
-        />
-
-        {cliente.cuenta_email && (
+        {!cliente.cuenta_email && cuentaEmail.trim() && (
           <Field
-            label="Cuenta de acceso vinculada"
-            value={cliente.cuenta_email}
-            disabled
-            helperText="Correo de login independiente del correo empresarial."
+            label="Contraseña inicial"
+            type="password"
+            autoComplete="new-password"
+            value={cuentaPassword}
+            onChange={(e) => setCuentaPassword(e.target.value)}
+            error={campos['cuenta.password']}
+            required
           />
         )}
-
         <div className="fila fila--entre">
-          <div className="pila pila--sm">
-            <label className="etiqueta" htmlFor={`cliente-activo-${cliente.id}`}>
-              Cliente activo
-            </label>
-            <span className="nota">Desactivarlo también desactiva su cuenta de acceso.</span>
-          </div>
-          <Interruptor
-            id={`cliente-activo-${cliente.id}`}
-            activo={activo}
-            alCambiar={setActivo}
-            etiqueta="Cliente activo"
-          />
+          <label className="etiqueta" htmlFor={`cliente-activo-${cliente.id}`}>
+            Cliente activo
+          </label>
+          <Interruptor id={`cliente-activo-${cliente.id}`} activo={activo} alCambiar={setActivo} etiqueta="Cliente activo" />
         </div>
-
+        {!activo && cliente.activo && cliente.cuenta_email && <p className="nota">Al desactivarlo también se desactiva su cuenta de acceso.</p>}
         <div className="panel-lateral__acciones">
           <Button variant="ghost" onClick={alCerrar} disabled={guardando}>
-            Cerrar
+            Cancelar
           </Button>
-          <Button type="submit" disabled={guardando || !hayCambios}>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </Button>
         </div>
-
-        <hr className="tarjeta__divisor" />
-
-        {!confirmandoEliminar ? (
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => {
-              setError(null);
-              setConfirmandoEliminar(true);
-            }}
-            disabled={guardando}
-          >
-            Eliminar cliente
-          </Button>
-        ) : (
-          <Aviso
-            tono="alerta"
-            titulo="¿Eliminar este cliente?"
-            accion={
+        {confirmarEliminar ? (
+          <Aviso tono="alerta" titulo={`¿Eliminar ${cliente.razon_social}?`}>
+            <div className="pila pila--sm">
+              <span>Solo se puede eliminar si no tiene solicitudes. Si las tiene, desactívalo.</span>
               <div className="fila">
-                <Button variant="ghost" size="sm" onClick={() => setConfirmandoEliminar(false)} disabled={guardando}>
-                  No
+                <Button variant="ghost" size="sm" onClick={() => setConfirmarEliminar(false)} disabled={guardando}>
+                  No, volver
                 </Button>
                 <Button variant="danger" size="sm" onClick={eliminar} disabled={guardando}>
                   Sí, eliminar
                 </Button>
               </div>
-            }
-          >
-            Solo es posible si no tiene solicitudes registradas.
+            </div>
           </Aviso>
+        ) : (
+          <button type="button" className="enlace" onClick={() => setConfirmarEliminar(true)}>
+            Eliminar cliente
+          </button>
         )}
       </form>
-    </Tarjeta>
-  );
-}
-
-function DetalleSoloLectura({ cliente, alCerrar }: { cliente: ClienteDetalle; alCerrar: () => void }) {
-  return (
-    <Tarjeta
-      titulo={cliente.razon_social}
-      as="div"
-      extra={<Badge tone={cliente.activo ? 'success' : 'warning'}>{cliente.activo ? 'Activo' : 'Inactivo'}</Badge>}
-    >
-      <div className="pila pila--md">
-        <dl className="datos">
-          <div>
-            <dt>Identificación</dt>
-            <dd>{cliente.identificacion}</dd>
-          </div>
-          <div>
-            <dt>Correo empresarial</dt>
-            <dd>{cliente.email}</dd>
-          </div>
-          <div>
-            <dt>Teléfono</dt>
-            <dd>{cliente.telefono ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Dirección</dt>
-            <dd>{cliente.direccion ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Cuenta de acceso</dt>
-            <dd>{cliente.cuenta_email ?? 'Sin cuenta vinculada'}</dd>
-          </div>
-        </dl>
-        <div className="fila fila--fin">
-          <Button variant="ghost" onClick={alCerrar}>
-            Cerrar
-          </Button>
-        </div>
-      </div>
     </Tarjeta>
   );
 }

@@ -7,8 +7,8 @@ import { EncabezadoPagina } from '../../../shared/components/organisms/Encabezad
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { useAuth } from '../../../shared/context/AuthContext.js';
 import { guardarTema } from '../../../shared/hooks/useTema.js';
-import { clientService } from '../../clients/services/client.service.js';
-import type { Sede } from '../../clients/types/client.types.js';
+import { clienteService } from '../../clients/services/cliente.service.js';
+import type { Sede } from '../../clients/types/cliente.types.js';
 import {
   AVISOS_POR_ROL,
   guardarPreferencias,
@@ -49,7 +49,7 @@ export const ConfiguracionPage: React.FC = () => {
       return;
     }
     let vigente = true;
-    clientService
+    clienteService
       .listarSedes(user.clienteId)
       .then((lista) => {
         if (vigente) setSedes(lista.filter((s) => s.activo !== false));

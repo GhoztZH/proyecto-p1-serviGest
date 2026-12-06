@@ -1,40 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
-import { useAuth } from '../../../shared/context/AuthContext.js';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
-import { Button } from '../../../shared/components/atoms/Button.js';
+import { ButtonLink } from '../../../shared/components/atoms/Button.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
+import { useAuth } from '../../../shared/context/AuthContext.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { PanelCliente, type ModoPanelCliente } from '../components/PanelCliente.js';
-import { clientService } from '../services/client.service.js';
-import type { ClienteListado } from '../types/client.types.js';
+import { clienteService } from '../services/cliente.service.js';
+import type { Cliente } from '../types/cliente.types.js';
+import '../clients.css';
 
 const POR_PAGINA = 10;
+type Vista = 'activos' | 'inactivos';
 
 /**
- * A7 / A8 (Administrador) y CO6 (Coordinador, solo consulta):
- * Listado de empresas clientes con búsqueda, filtro de vigencia y panel lateral de detalle/sedes.
+ * A7 · Clientes y sedes (Administrador) y CO6 · Clientes en consulta (Coordinador).
+ * El panel lateral muestra los datos y las sedes del cliente elegido.
  */
 export const ClientesPage: React.FC = () => {
-  const { role } = useAuth();
-  const esAdmin = role === 'ADMIN';
+  const { user } = useAuth();
+  const esAdmin = user?.rol === 'ADMIN';
 
-  const [clientes, setClientes] = useState<ClienteListado[]>([]);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [totales, setTotales] = useState<Record<Vista, number | null>>({ activos: null, inactivos: null });
   const [total, setTotal] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
   const [pagina, setPagina] = useState(1);
+  const [vista, setVista] = useState<Vista>('activos');
   const [busqueda, setBusqueda] = useState('');
   const [busquedaAplicada, setBusquedaAplicada] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState<'' | 'true' | 'false'>('');
   const [version, setVersion] = useState(0);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [panel, setPanel] = useState<ModoPanelCliente>({ modo: 'vacio' });
-  const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,64 +44,37 @@ export const ClientesPage: React.FC = () => {
   }, [busqueda]);
 
   useEffect(() => {
+    Promise.all([clienteService.listar({ limit: 1, activo: true }), clienteService.listar({ limit: 1, activo: false })])
+      .then(([a, i]) => setTotales({ activos: a.meta.total, inactivos: i.meta.total }))
+      .catch(() => setTotales({ activos: null, inactivos: null }));
+  }, [version]);
+
+  useEffect(() => {
     let vigente = true;
-    clientService
-      .listar({
-        page: pagina,
-        limit: POR_PAGINA,
-        q: busquedaAplicada || undefined,
-        activo: filtroEstado === '' ? undefined : filtroEstado === 'true',
-      })
-      .then((res) => {
+    clienteService
+      .listar({ page: pagina, limit: POR_PAGINA, q: busquedaAplicada || undefined, activo: vista === 'activos' })
+      .then((r) => {
         if (!vigente) return;
-        setClientes(res.data);
-        setTotal(res.meta.total);
-        setTotalPaginas(Math.max(res.meta.totalPages, 1));
+        setClientes(r.data);
+        setTotal(r.meta.total);
+        setTotalPaginas(Math.max(r.meta.totalPages, 1));
         setError(null);
       })
-      .catch((err) => {
-        if (vigente) setError(mensajeDeError(err, 'No se pudieron cargar los clientes'));
-      })
-      .finally(() => {
-        if (vigente) setCargando(false);
-      });
+      .catch((err) => vigente && setError(mensajeDeError(err, 'No se pudieron cargar los clientes')))
+      .finally(() => vigente && setCargando(false));
     return () => {
       vigente = false;
     };
-  }, [pagina, busquedaAplicada, filtroEstado, version]);
+  }, [pagina, busquedaAplicada, vista, version]);
 
-  const abrirDetalle = async (clienteId: number, mensaje?: string) => {
-    if (!mensaje) setAviso(null);
-    setCargandoDetalle(true);
-    try {
-      const detalle = await clientService.obtener(clienteId);
-      setPanel({ modo: 'detalle', cliente: detalle });
-      if (mensaje) setAviso(mensaje);
-    } catch (err) {
-      setError(mensajeDeError(err, 'No se pudo cargar el detalle del cliente'));
-    } finally {
-      setCargandoDetalle(false);
-    }
-  };
-
-  const recargar = (mensaje: string, clienteIdSeleccionado?: number | null) => {
+  const recargar = (mensaje: string) => {
     setAviso(mensaje);
+    setPanel({ modo: 'vacio' });
     setCargando(true);
     setVersion((v) => v + 1);
-    if (clienteIdSeleccionado) {
-      void abrirDetalle(clienteIdSeleccionado, mensaje);
-    } else {
-      setPanel({ modo: 'vacio' });
-    }
   };
 
-  const refrescarDetalle = (clienteId: number, mensaje: string) => {
-    setCargando(true);
-    setVersion((v) => v + 1);
-    void abrirDetalle(clienteId, mensaje);
-  };
-
-  const elegido = panel.modo === 'detalle' ? panel.cliente.id : null;
+  const elegido = panel.modo === 'ver' ? panel.id : panel.modo === 'editar' ? panel.cliente.id : null;
 
   return (
     <>
@@ -108,34 +82,26 @@ export const ClientesPage: React.FC = () => {
         titulo="Clientes y sedes"
         subtitulo={
           esAdmin
-            ? 'Empresas atendidas, sus sedes físicas y cuentas de acceso'
-            : 'Empresas atendidas y sus sedes · los edita el Administrador'
+            ? 'Empresas atendidas y los lugares donde se presta el servicio'
+            : 'Consulta de empresas atendidas y sus sedes · las edita el Administrador'
         }
-        acciones={
-          esAdmin ? (
-            <Button
-              onClick={() => {
-                setAviso(null);
-                setPanel({ modo: 'crear' });
-              }}
-            >
-              + Nuevo cliente
-            </Button>
-          ) : undefined
-        }
+        acciones={esAdmin && <ButtonLink to="/clients/new">+ Nuevo cliente</ButtonLink>}
       />
 
-      {esAdmin && (
-        <Pestanas
-          etiqueta="Tipo de cuenta"
-          activa="clientes"
-          pestanas={[
-            { valor: 'usuarios', texto: 'Usuarios', href: '/users' },
-            { valor: 'tecnicos', texto: 'Técnicos', href: '/technicians' },
-            { valor: 'clientes', texto: 'Clientes', contador: cargando && !clientes.length ? null : total },
-          ]}
-        />
-      )}
+      <Pestanas
+        etiqueta="Estado de los clientes"
+        activa={vista}
+        alCambiar={(v) => {
+          setCargando(true);
+          setPagina(1);
+          setPanel({ modo: 'vacio' });
+          setVista(v as Vista);
+        }}
+        pestanas={[
+          { valor: 'activos', texto: 'Clientes', contador: totales.activos },
+          { valor: 'inactivos', texto: 'Inactivos', contador: totales.inactivos },
+        ]}
+      />
 
       {aviso && <Aviso tono="correcto">{aviso}</Aviso>}
 
@@ -151,7 +117,7 @@ export const ClientesPage: React.FC = () => {
                 id="buscar-clientes"
                 type="search"
                 className="control"
-                placeholder="Buscar por razón social, RUC/cédula o correo…"
+                placeholder="Buscar por nombre, identificación o correo…"
                 value={busqueda}
                 onChange={(e) => {
                   setPagina(1);
@@ -159,25 +125,10 @@ export const ClientesPage: React.FC = () => {
                 }}
               />
             </div>
-
-            <select
-              className="control"
-              aria-label="Filtrar por estado"
-              value={filtroEstado}
-              onChange={(e) => {
-                setCargando(true);
-                setPagina(1);
-                setFiltroEstado(e.target.value as '' | 'true' | 'false');
-              }}
-            >
-              <option value="">Estado: Todos</option>
-              <option value="true">Activos</option>
-              <option value="false">Inactivos</option>
-            </select>
           </div>
 
           {error && (
-            <Aviso tono="error" titulo="Error al cargar">
+            <Aviso tono="error" titulo="Error">
               {error}
             </Aviso>
           )}
@@ -186,10 +137,10 @@ export const ClientesPage: React.FC = () => {
             <table className="tabla">
               <thead>
                 <tr>
+                  <th scope="col">Cliente</th>
                   <th scope="col">Identificación</th>
-                  <th scope="col">Razón social</th>
-                  <th scope="col">Correo empresarial</th>
                   <th scope="col">Sedes</th>
+                  <th scope="col">Solicitudes</th>
                   <th scope="col">Estado</th>
                   <th scope="col">
                     <span className="solo-lectores">Acciones</span>
@@ -206,29 +157,16 @@ export const ClientesPage: React.FC = () => {
                 ) : clientes.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="tabla__vacia">
-                      No hay clientes con estos filtros.
+                      No hay clientes en esta vista.
                     </td>
                   </tr>
                 ) : (
                   clientes.map((c) => (
-                    <tr
-                      key={c.id}
-                      className={[
-                        'tabla__fila--interactiva',
-                        c.id === elegido && 'tabla__fila--elegida',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClick={() => void abrirDetalle(c.id)}
-                    >
-                      <td className="tabla__codigo">{c.identificacion}</td>
+                    <tr key={c.id} className={c.id === elegido ? 'tabla__fila--elegida' : undefined}>
                       <td className="tabla__principal">{c.razon_social}</td>
-                      <td>{c.email}</td>
-                      <td>
-                        <Badge tone="neutral">
-                          {c.total_sedes} {c.total_sedes === 1 ? 'sede' : 'sedes'}
-                        </Badge>
-                      </td>
+                      <td>{c.identificacion}</td>
+                      <td>{c.total_sedes}</td>
+                      <td>{c.total_solicitudes}</td>
                       <td>
                         <Badge tone={c.activo ? 'success' : 'warning'}>{c.activo ? 'Activo' : 'Inactivo'}</Badge>
                       </td>
@@ -236,11 +174,11 @@ export const ClientesPage: React.FC = () => {
                         <button
                           type="button"
                           className="enlace"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void abrirDetalle(c.id);
+                          aria-label={`${esAdmin ? 'Editar' : 'Ver'} ${c.razon_social}`}
+                          onClick={() => {
+                            setAviso(null);
+                            setPanel({ modo: 'ver', id: c.id });
                           }}
-                          aria-label={`${esAdmin ? 'Editar' : 'Ver'} a ${c.razon_social}`}
                         >
                           {esAdmin ? 'Editar' : 'Ver'}
                         </button>
@@ -266,13 +204,12 @@ export const ClientesPage: React.FC = () => {
         </div>
 
         <PanelCliente
-          key={panel.modo === 'detalle' ? `detalle-${panel.cliente.id}-${panel.cliente.updated_at}-${panel.cliente.sedes.length}` : panel.modo}
+          key={panel.modo === 'vacio' ? 'vacio' : panel.modo === 'ver' ? `ver-${panel.id}` : `editar-${panel.cliente.id}`}
           estado={panel}
-          puedeEditar={esAdmin}
-          cargandoDetalle={cargandoDetalle}
+          editable={esAdmin}
           alCerrar={() => setPanel({ modo: 'vacio' })}
           alGuardar={recargar}
-          alRefrescarDetalle={refrescarDetalle}
+          alEditar={(c) => setPanel({ modo: 'editar', cliente: c })}
         />
       </div>
     </>
