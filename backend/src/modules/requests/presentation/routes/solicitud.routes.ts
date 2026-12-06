@@ -49,7 +49,9 @@ export function solicitudRoutes(
   authenticate: RequestHandler,
 ): Router {
   const router = Router();
-  router.use(authenticate);
+  // Con prefijo, para no interceptar rutas que no empiezan por /solicitudes
+  // (de lo contrario una ruta inexistente como /api/no-existe respondía 401 en vez de 404).
+  router.use('/solicitudes', authenticate);
 
   router.post('/solicitudes', recibirAdjuntos, async (req, res) => {
     const datos = parse(solicitudNuevaSchema, { ...req.body });
@@ -87,7 +89,7 @@ export function solicitudRoutes(
     res.json(await uc.consultar.detalle(authOf(req), idParam(req)));
   });
 
-  router.post('/solicitudes/:id/asignar', requireRoles('ADMIN', 'COORDINADOR'), async (req, res) => {
+  router.post('/solicitudes/:id/asignaciones', requireRoles('ADMIN', 'COORDINADOR'), async (req, res) => {
     const entrada = parse(asignarTecnicoSchema, req.body);
     res.status(201).json(await uc.asignar.execute(authOf(req), idParam(req), entrada));
   });

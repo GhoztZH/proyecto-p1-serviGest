@@ -471,8 +471,36 @@ select.control {
   background-color: var(--color-fill-subtle);
 }
 
+/*
+ * Columna de acciones fija a la derecha: en pantallas angostas la tabla se
+ * desplaza horizontalmente (.tabla-contenedor { overflow-x: auto }), pero el
+ * botón de acción queda siempre visible en vez de quedar cortado fuera de la
+ * vista (defecto detectado en Parámetros).
+ */
+.tabla__acciones {
+  position: sticky;
+  right: 0;
+  background-color: var(--color-surface);
+}
+
+/* Objetivo táctil mínimo (WCAG 2.2, 24px) para los enlaces de acción dentro de una tabla. */
+.tabla td .enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 .tabla__fila--elegida,
 .tabla__fila--elegida:hover {
+  background-color: var(--color-accent-soft);
+}
+
+.tabla__fila--interactiva:hover .tabla__acciones {
+  background-color: var(--color-fill-subtle);
+}
+
+.tabla__fila--elegida .tabla__acciones,
+.tabla__fila--elegida:hover .tabla__acciones {
   background-color: var(--color-accent-soft);
 }
 

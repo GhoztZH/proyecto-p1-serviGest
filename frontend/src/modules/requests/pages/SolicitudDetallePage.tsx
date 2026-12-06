@@ -109,6 +109,25 @@ function CancelarCliente({ s, alCambiar }: { s: SolicitudDetalle; alCambiar: () 
   );
 }
 
+/** El cliente dueño cierra su solicitud resuelta (RESUELTA → CERRADA). */
+function CerrarCliente({ s, alCambiar }: { s: SolicitudDetalle; alCambiar: () => void }) {
+  const { ejecutar, cargando, error } = useCambioSolicitud(alCambiar);
+
+  if (!s.acciones.transiciones.includes('CERRADA')) return null;
+
+  return (
+    <div className="fila">
+      {error && <Aviso tono="error">{error}</Aviso>}
+      <Button
+        disabled={cargando}
+        onClick={() => ejecutar(() => solicitudService.cambiarEstado(s.id, { estado: 'CERRADA', version: s.version }))}
+      >
+        {cargando ? 'Cerrando…' : 'Cerrar solicitud'}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Detalle de una solicitud:
  * CO3 (Coordinador: decidir y asignar) · T3 (Técnico: atender y resolver) ·
@@ -162,6 +181,7 @@ export function SolicitudDetallePage() {
           acciones={
             <>
               <Prioridad codigo={s.prioridad} />
+              <CerrarCliente key={clavePanel} s={s} alCambiar={recargar} />
               <CancelarCliente key={clavePanel} s={s} alCambiar={recargar} />
             </>
           }

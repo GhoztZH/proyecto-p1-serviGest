@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { MulterError } from 'multer';
 import { ZodError } from 'zod';
 import { AppError, type ErrorCode } from '../domain/errors.js';
 
@@ -27,9 +28,34 @@ function desdePostgres(error: { code?: string }): { status: number; body: Cuerpo
   }
 }
 
+const MENSAJES_MULTER: Partial<Record<string, string>> = {
+  LIMIT_FILE_SIZE: 'El archivo supera el tamaño máximo permitido',
+  LIMIT_FILE_COUNT: 'Se superó la cantidad máxima de archivos permitida',
+  LIMIT_UNEXPECTED_FILE: 'Campo de archivo no esperado',
+};
+
+/** body-parser deja el JSON mal formado como un SyntaxError con `status`/`statusCode` 400 y `.body`. */
+function esJsonMalFormado(err: unknown): err is SyntaxError {
+  return (
+    err instanceof SyntaxError &&
+    'body' in err &&
+    ((err as { status?: unknown }).status === 400 || (err as { statusCode?: unknown }).statusCode === 400)
+  );
+}
+
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
     res.status(err.status).json(cuerpo(err.code, err.message, err.details));
+    return;
+  }
+
+  if (err instanceof MulterError) {
+    res.status(400).json(cuerpo('SOLICITUD_INVALIDA', MENSAJES_MULTER[err.code] ?? 'El archivo enviado no es válido'));
+    return;
+  }
+
+  if (esJsonMalFormado(err)) {
+    res.status(400).json(cuerpo('SOLICITUD_INVALIDA', 'El cuerpo de la solicitud no es un JSON válido'));
     return;
   }
 

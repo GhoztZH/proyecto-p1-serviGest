@@ -14,6 +14,7 @@ import { nombrePrioridad } from '../../../shared/components/atoms/Prioridad';
 import type { Estado, HistorialItem, SolicitudDetalle, TecnicoSugerido } from '../types/solicitud.types';
 
 const MIN_MOTIVO = 10;
+const MIN_RESOLUCION = 20;
 
 function formatoFechaHora(fecha: string): string {
   return new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(fecha));
@@ -305,9 +306,9 @@ export function PanelTecnico({ solicitud: s, alCambiar }: PanelProps) {
             onChange={(e) => setResolucion(e.target.value)}
             rows={4}
             placeholder="Explica qué se hizo para resolver el problema…"
-            helperText={`Mínimo ${MIN_MOTIVO} caracteres. El cliente verá este texto.`}
+            helperText={`Mínimo ${MIN_RESOLUCION} caracteres. El cliente verá este texto.`}
           />
-          <Button bloque disabled={cargando || resolucion.trim().length < MIN_MOTIVO} onClick={() => cambiar('RESUELTA', { resolucion: resolucion.trim() })}>
+          <Button bloque disabled={cargando || resolucion.trim().length < MIN_RESOLUCION} onClick={() => cambiar('RESUELTA', { resolucion: resolucion.trim() })}>
             Marcar como resuelta
           </Button>
         </>

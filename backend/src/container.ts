@@ -9,6 +9,7 @@ import { createCatalogsModule, type CatalogsModule } from './modules/catalogs/in
 import { createClientsModule, type ClientsModule } from './modules/clients/index.js';
 import { createParametersModule, type ParametersModule } from './modules/parameters/index.js';
 import { createRequestsModule, type RequestsModule } from './modules/requests/index.js';
+import { PgHistorialSolicitudes } from './modules/requests/infrastructure/persistence/pg-historial.repository.js';
 import { createTechniciansModule, type TechniciansModule } from './modules/technicians/index.js';
 import { createUsersModule, type UsersModule } from './modules/users/index.js';
 
@@ -40,7 +41,7 @@ export function createContainer(): AppContainer {
   const parameters = createParametersModule(db, audit);
   const requests = createRequestsModule({
     db,
-    historial: { registrar: async () => {}, listar: async () => [] },
+    historial: new PgHistorialSolicitudes(db),
     eventos: { publicar: async () => {} },
     parametros: parameters.service,
     uploadsDir: process.env.UPLOADS_DIR ?? path.resolve(process.cwd(), 'uploads'),

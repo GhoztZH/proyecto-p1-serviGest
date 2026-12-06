@@ -345,7 +345,7 @@ export function SolicitudesPage() {
               {columnas.has('plazo') && <th scope="col">Plazo</th>}
               {columnas.has('creada') && <th scope="col">Creada</th>}
               {columnas.has('accion') && (
-                <th scope="col">
+                <th scope="col" className="tabla__acciones">
                   <span className="solo-lectores">Acciones</span>
                 </th>
               )}
@@ -413,7 +413,7 @@ export function SolicitudesPage() {
                   )}
                   {columnas.has('creada') && <td className="texto-tenue">{formatoFecha(s.created_at)}</td>}
                   {columnas.has('accion') && (
-                    <td>
+                    <td className="tabla__acciones">
                       <Link to={`/requests/${s.id}`} className="enlace" onClick={(e) => e.stopPropagation()} aria-label={`${textoAccion(s)} ${s.codigo}`}>
                         {textoAccion(s)}
                       </Link>
