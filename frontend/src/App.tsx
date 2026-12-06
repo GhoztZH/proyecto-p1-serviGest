@@ -24,6 +24,10 @@ import { ClientesPage } from './modules/clients/pages/ClientesPage.js';
 import { NuevoClientePage } from './modules/clients/pages/NuevoClientePage.js';
 import { CatalogosPage } from './modules/catalogs/pages/CatalogosPage.js';
 import { ParametrosPage } from './modules/catalogs/pages/ParametrosPage.js';
+// Integrante 4: reportes del administrador (A1)
+import { ReportesPage } from './modules/dashboard/pages/ReportesPage.js';
+import { AuditoriaPage } from './modules/audit/pages/AuditoriaPage.js';
+import { NotificacionesPage } from './modules/notifications/pages/NotificacionesPage.js';
 // Ayuda del cliente y configuración personal
 import { AyudaPage } from './modules/clients/pages/AyudaPage.js';
 import { ConfiguracionPage } from './modules/settings/pages/ConfiguracionPage.js';
@@ -41,6 +45,7 @@ const RedireccionInicio: React.FC = () => {
 const PanelInicio: React.FC = () => {
   const { user } = useAuth();
   if (user?.rol === 'TECNICO') return <MiPanelPage />;
+  if (user?.rol === 'ADMIN') return <ReportesPage />;
   return (
     <ModuloPendiente
       titulo="Dashboard"
@@ -57,8 +62,6 @@ const PanelInicio: React.FC = () => {
  */
 const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas?: string; integrante?: number }[] = [
   { ruta: '/workload', titulo: 'Carga del equipo', descripcion: 'Carga activa por técnico (0 a 5 solicitudes activas).', pantallas: 'CO4', integrante: 4 },
-  { ruta: '/audit', titulo: 'Auditoría', descripcion: 'Registro inalterable de auditoría del sistema.', integrante: 4 },
-  { ruta: '/notifications', titulo: 'Notificaciones', descripcion: 'Avisos del rol y panel rápido de la campana.', pantallas: 'A10 · CO7 · T4 · C4', integrante: 4 },
 ];
 
 export function App() {
@@ -163,6 +166,16 @@ export function App() {
                 </RutaProtegida>
               }
             />
+
+            <Route
+              path="/audit"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN']}>
+                  <AuditoriaPage />
+                </RutaProtegida>
+              }
+            />
+            <Route path="/notifications" element={<NotificacionesPage />} />
 
             {PENDIENTES.map(({ ruta, ...p }) => (
               <Route key={ruta} path={ruta} element={<ModuloPendiente {...p} />} />
