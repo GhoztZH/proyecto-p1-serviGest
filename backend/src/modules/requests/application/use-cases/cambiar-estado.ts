@@ -1,9 +1,14 @@
 import type { AuthUser } from '../../../../shared/domain/auth-user.js';
-import { BusinessRuleError } from '../../../../shared/domain/errors.js';
 import type { Estado } from '../../../../shared/domain/estados.js';
 import type { SolicitudVista } from '../../domain/entities/solicitud.js';
 import { calcularFechaLimite } from '../../domain/rules/plazo.js';
-import { estadoTrasReapertura, validarReapertura, validarTransicion } from '../../domain/rules/transiciones.js';
+import {
+  estadoTrasReapertura,
+  validarComentarioTransicion,
+  validarReapertura,
+  validarResolucion,
+  validarTransicion,
+} from '../../domain/rules/transiciones.js';
 import { aVista, resumenEvento, umbralPorVencer, type SolicitudDeps } from '../dto/solicitud.dto.js';
 import { cargarVisible } from './consultar-solicitudes.js';
 
@@ -24,10 +29,8 @@ export class CambiarEstadoUseCase {
       const actual = await cargarVisible(this.deps, user, id, true);
 
       validarTransicion(user, actual, cambios.estado);
-
-      if (cambios.estado === 'RESUELTA' && (!cambios.resolucion || cambios.resolucion.trim().length < 10)) {
-        throw new BusinessRuleError('No se puede resolver una solicitud sin una resolución documentada (mínimo 10 caracteres)');
-      }
+      validarResolucion(cambios.resolucion, cambios.estado);
+      validarComentarioTransicion(actual.estado, cambios.estado, cambios.comentario);
 
       const ahora = clock.now();
       const esCierre = cambios.estado === 'CERRADA';

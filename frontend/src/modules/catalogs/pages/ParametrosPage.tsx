@@ -62,7 +62,7 @@ export const ParametrosPage: React.FC = () => {
                     <th scope="col">Clave</th>
                     <th scope="col">Valor</th>
                     <th scope="col">Descripción</th>
-                    <th scope="col">
+                    <th scope="col" className="tabla__acciones">
                       <span className="solo-lectores">Acciones</span>
                     </th>
                   </tr>
@@ -80,7 +80,7 @@ export const ParametrosPage: React.FC = () => {
                         <td className="tabla__codigo">{p.clave}</td>
                         <td className="tabla__principal">{p.valor}</td>
                         <td>{p.descripcion ?? '—'}</td>
-                        <td>
+                        <td className="tabla__acciones">
                           <button
                             type="button"
                             className="enlace"

@@ -54,7 +54,7 @@ export const solicitudService = {
     api.get<TecnicoSugerido[]>(`/solicitudes/${id}/tecnicos-sugeridos`).then((r) => r.data),
 
   asignar: (id: number, cuerpo: { tecnico_id: number; motivo?: string }) =>
-    api.post<Solicitud>(`/solicitudes/${id}/asignar`, cuerpo).then((r) => r.data),
+    api.post<Solicitud>(`/solicitudes/${id}/asignaciones`, cuerpo).then((r) => r.data),
 
   comentar: (id: number, comentario: string) =>
     api.post<HistorialItem[]>(`/solicitudes/${id}/comentarios`, { comentario }).then((r) => r.data),

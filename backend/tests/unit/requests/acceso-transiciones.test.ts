@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { AuthUser } from '../../../src/shared/domain/auth-user.js';
 import { BusinessRuleError, ForbiddenError } from '../../../src/shared/domain/errors.js';
 import { puedeAportar, puedeVerSolicitud } from '../../../src/modules/requests/domain/rules/acceso.js';
-import { transicionesPermitidas, validarTransicion } from '../../../src/modules/requests/domain/rules/transiciones.js';
+import {
+  transicionesPermitidas,
+  validarComentarioTransicion,
+  validarResolucion,
+  validarTransicion,
+} from '../../../src/modules/requests/domain/rules/transiciones.js';
 
 const cliente: AuthUser = {
   id: 70,
@@ -53,10 +58,39 @@ describe('request access rules', () => {
   });
 
   it('limits customer and technician transitions while allowing management actions', () => {
-    expect(transicionesPermitidas(cliente, solicitud)).toEqual(['CANCELADA']);
+    // Según el contrato, ASIGNADA → CANCELADA es solo de ADMIN/COORDINADOR: el cliente
+    // ya no puede cancelar una vez que hay un técnico asignado.
+    expect(transicionesPermitidas(cliente, solicitud)).toEqual([]);
     expect(transicionesPermitidas(tecnico, solicitud)).toEqual(['EN_PROCESO']);
     expect(transicionesPermitidas(admin, solicitud)).toContain('PENDIENTE_INFO');
     expect(() => validarTransicion(cliente, solicitud, 'EN_PROCESO')).toThrow(ForbiddenError);
     expect(() => validarTransicion(admin, solicitud, 'CERRADA')).toThrow(BusinessRuleError);
+  });
+
+  it('allows the owning customer to cancel while registered/approved and to close a resolved request (D2)', () => {
+    expect(transicionesPermitidas(cliente, { ...solicitud, estado: 'REGISTRADA' })).toEqual(['CANCELADA']);
+    expect(transicionesPermitidas(cliente, { ...solicitud, estado: 'APROBADA' })).toEqual(['CANCELADA']);
+    expect(transicionesPermitidas(cliente, { ...solicitud, estado: 'RESUELTA' })).toEqual(['CERRADA']);
+    expect(() => validarTransicion(cliente, { ...solicitud, estado: 'RESUELTA' }, 'CERRADA')).not.toThrow();
+  });
+
+  it('requires a resolución of at least 20 characters to resolve a request (D5)', () => {
+    expect(() => validarResolucion('muy corta', 'RESUELTA')).toThrow(BusinessRuleError);
+    expect(() => validarResolucion('a'.repeat(19), 'RESUELTA')).toThrow(BusinessRuleError);
+    expect(() => validarResolucion('a'.repeat(20), 'RESUELTA')).not.toThrow();
+    expect(() => validarResolucion(undefined, 'EN_PROCESO')).not.toThrow();
+  });
+
+  it('requires a comentario for CANCELADA, PENDIENTE_INFO and rejecting a resolución (D3/D4)', () => {
+    expect(() => validarComentarioTransicion('EN_PROCESO', 'PENDIENTE_INFO', undefined)).toThrow(BusinessRuleError);
+    expect(() => validarComentarioTransicion('EN_PROCESO', 'PENDIENTE_INFO', '  ')).toThrow(BusinessRuleError);
+    expect(() => validarComentarioTransicion('EN_PROCESO', 'PENDIENTE_INFO', 'Indique el horario de acceso')).not.toThrow();
+    expect(() => validarComentarioTransicion('REGISTRADA', 'CANCELADA', undefined)).toThrow(BusinessRuleError);
+    expect(() => validarComentarioTransicion('REGISTRADA', 'CANCELADA', 'Ya no se necesita')).not.toThrow();
+    expect(() => validarComentarioTransicion('RESUELTA', 'EN_PROCESO', undefined)).toThrow(BusinessRuleError);
+    expect(() => validarComentarioTransicion('RESUELTA', 'EN_PROCESO', 'La solución no funcionó')).not.toThrow();
+    // Transiciones que no lo requieren.
+    expect(() => validarComentarioTransicion('PENDIENTE_INFO', 'EN_PROCESO', undefined)).not.toThrow();
+    expect(() => validarComentarioTransicion('ASIGNADA', 'EN_PROCESO', undefined)).not.toThrow();
   });
 });

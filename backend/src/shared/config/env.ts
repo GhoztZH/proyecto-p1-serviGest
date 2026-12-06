@@ -10,12 +10,21 @@ export interface AppConfig {
   jwtSecret: string;
 }
 
+const JWT_SECRET_DESARROLLO = 'servigest-dev-secret-key-change-in-production';
+
 export function loadConfig(): AppConfig {
+  const nodeEnv = process.env.NODE_ENV || 'development';
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret && nodeEnv === 'production') {
+    throw new Error('JWT_SECRET es obligatorio en producción: configure la variable de entorno antes de iniciar el servidor');
+  }
+
   return {
     port: Number(process.env.PORT) || 3000,
-    nodeEnv: process.env.NODE_ENV || 'development',
+    nodeEnv,
     databaseUrl: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/servigest',
     frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
-    jwtSecret: process.env.JWT_SECRET || 'servigest-dev-secret-key-change-in-production',
+    jwtSecret: jwtSecret || JWT_SECRET_DESARROLLO,
   };
 }

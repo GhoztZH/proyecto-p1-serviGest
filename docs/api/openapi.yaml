@@ -126,6 +126,22 @@ paths:
       responses:
         '200': { description: Perfil, content: { application/json: { schema: { $ref: '#/components/schemas/Perfil' } } } }
         '401': { $ref: '#/components/responses/NoAutenticado' }
+    patch:
+      tags: [Auth]
+      summary: Actualizar el nombre propio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre: { type: string, minLength: 3, maxLength: 120 }
+      responses:
+        '200': { description: Perfil actualizado, content: { application/json: { schema: { $ref: '#/components/schemas/Perfil' } } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
   /api/auth/me/password:
     patch:
       tags: [Auth]
@@ -573,7 +589,18 @@ paths:
   /api/tecnicos/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
     get: { tags: [Técnicos], summary: Detalle de técnico, responses: { '200': { description: Técnico } } }
-    put: { tags: [Técnicos], summary: 'Actualizar técnico (solo ADMIN: especialidades, disponibilidad, carga máxima)', responses: { '200': { description: Actualizado }, '403': { $ref: '#/components/responses/Prohibido' } } }
+    put:
+      tags: [Técnicos]
+      summary: 'Actualizar técnico (solo ADMIN: datos, especialidades, disponibilidad, carga máxima, activo)'
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TecnicoCambios' }
+      responses:
+        '200': { description: Actualizado }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Validacion' }
     delete: { tags: [Técnicos], summary: Eliminar técnico sin asignaciones (ADMIN), responses: { '204': { description: Eliminado }, '403': { $ref: '#/components/responses/Prohibido' }, '409': { $ref: '#/components/responses/Conflicto' } } }
   /api/tecnicos/me/disponibilidad:
     patch:
@@ -621,6 +648,10 @@ paths:
       responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' } }
   /api/estados:
     get: { tags: [Catálogos], summary: Estados del ciclo de vida, responses: { '200': { description: OK } } }
+  /api/catalogos/categorias:
+    get: { tags: [Catálogos], summary: 'Alias de GET /categorias (compatibilidad del frontend)', responses: { '200': { description: OK } } }
+  /api/catalogos/prioridades:
+    get: { tags: [Catálogos], summary: 'Alias de GET /prioridades (compatibilidad del frontend)', responses: { '200': { description: OK } } }
   /api/parametros:
     get: { tags: [Catálogos], summary: 'Parámetros operativos (ADMIN, COORDINADOR)', responses: { '200': { description: OK } } }
   /api/parametros/{clave}:
@@ -838,6 +869,18 @@ components:
         cedula: { type: string, description: Cédula ecuatoriana válida }
         telefono: { type: string }
         max_solicitudes_activas: { type: integer, minimum: 1, maximum: 50 }
+        especialidades: { type: array, items: { type: integer } }
+    TecnicoCambios:
+      type: object
+      description: Todos los campos son opcionales; se debe enviar al menos uno.
+      properties:
+        nombre: { type: string }
+        email: { type: string }
+        cedula: { type: string, description: Cédula ecuatoriana válida }
+        telefono: { type: string }
+        disponible: { type: boolean }
+        max_solicitudes_activas: { type: integer, minimum: 1, maximum: 50 }
+        activo: { type: boolean }
         especialidades: { type: array, items: { type: integer } }
     Indicadores:
       type: object

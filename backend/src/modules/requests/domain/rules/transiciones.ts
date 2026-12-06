@@ -22,11 +22,18 @@ const SOLO_TECNICO: Readonly<Partial<Record<Estado, readonly Estado[]>>> = {
   PENDIENTE_INFO: ['EN_PROCESO'],
 };
 
-/** Transiciones que puede hacer el cliente dueño. */
+/**
+ * Transiciones que puede hacer el cliente dueño.
+ * Según el contrato (openapi.yaml, PATCH /solicitudes/{id}/estado):
+ * - REGISTRADA/APROBADA → CANCELADA: ADMIN, COORDINADOR, CLIENTE dueño.
+ * - ASIGNADA/PENDIENTE_INFO → CANCELADA: solo ADMIN, COORDINADOR (el cliente ya no puede
+ *   cancelar una vez asignado un técnico).
+ * - RESUELTA → CERRADA: ADMIN, COORDINADOR, CLIENTE dueño.
+ */
 const SOLO_CLIENTE: Readonly<Partial<Record<Estado, readonly Estado[]>>> = {
   REGISTRADA: ['CANCELADA'],
   APROBADA:   ['CANCELADA'],
-  ASIGNADA:   ['CANCELADA'],
+  RESUELTA:   ['CERRADA'],
 };
 
 export function transicionesPermitidas(user: AuthUser, s: DatosAcceso): Estado[] {
@@ -54,13 +61,30 @@ export function validarTransicion(user: AuthUser, s: DatosAcceso, destino: Estad
 }
 
 const MIN_MOTIVO_REAPERTURA = 10;
+const MIN_RESOLUCION = 20;
 
-export function validarResolucion(resolucion: string | null | undefined, destino: Estado): string {
-  const regla: Estado = 'RESUELTA';
-  if (destino === regla && (!resolucion || resolucion.trim().length < 10)) {
-    throw new BusinessRuleError('No se puede cerrar una solicitud sin una resolución documentada');
+export function validarResolucion(resolucion: string | null | undefined, destino: Estado): void {
+  if (destino === 'RESUELTA' && (!resolucion || resolucion.trim().length < MIN_RESOLUCION)) {
+    throw new BusinessRuleError(
+      `No se puede resolver una solicitud sin una resolución documentada (mínimo ${MIN_RESOLUCION} caracteres)`,
+    );
   }
-  return regla;
+}
+
+/**
+ * Regla 3 del contrato: exige comentario en las transiciones que lo requieren.
+ * - Cualquier transición a CANCELADA.
+ * - EN_PROCESO → PENDIENTE_INFO.
+ * - RESUELTA → EN_PROCESO (rechazo de la resolución).
+ */
+export function validarComentarioTransicion(origen: Estado, destino: Estado, comentario: string | null | undefined): void {
+  const requiereComentario =
+    destino === 'CANCELADA' ||
+    destino === 'PENDIENTE_INFO' ||
+    (origen === 'RESUELTA' && destino === 'EN_PROCESO');
+  if (requiereComentario && (!comentario || !comentario.trim())) {
+    throw new BusinessRuleError('Esta transición requiere un comentario');
+  }
 }
 
 /** Regla 4: la reapertura es exclusiva de ADMIN/COORDINADOR, solo sobre solicitudes cerradas y con motivo. */
