@@ -5,6 +5,7 @@ import { noopAuditLogger } from './shared/application/ports.js';
 import { pool } from './shared/db/connection.js';
 import { PgDatabase, type Database } from './shared/db/database.js';
 import { createAuthModule, Argon2Hasher, type AuthModule } from './modules/auth/index.js';
+import { createClientsModule, type ClientsModule } from './modules/clients/index.js';
 import { createRequestsModule, type RequestsModule } from './modules/requests/index.js';
 import { createUsersModule, type UsersModule } from './modules/users/index.js';
 
@@ -14,6 +15,7 @@ export interface AppContainer {
   hasher: Argon2Hasher;
   auth: AuthModule;
   users: UsersModule;
+  clients: ClientsModule;
   requests: RequestsModule;
   routers: Router[];
 }
@@ -26,6 +28,7 @@ export function createContainer(): AppContainer {
 
   const users = createUsersModule(db, hasher, audit);
   const auth = createAuthModule(db, config, users.repo, hasher, audit);
+  const clients = createClientsModule(db, users.service, audit);
   const requests = createRequestsModule({
     db,
     historial: { registrar: async () => {}, listar: async () => [] },
@@ -41,7 +44,13 @@ export function createContainer(): AppContainer {
     hasher,
     auth,
     users,
+    clients,
     requests,
-    routers: [auth.routes(), users.routes(auth.authenticate), requests.routes(auth.authenticate)],
+    routers: [
+      auth.routes(),
+      users.routes(auth.authenticate),
+      clients.routes(auth.authenticate),
+      requests.routes(auth.authenticate),
+    ],
   };
 }

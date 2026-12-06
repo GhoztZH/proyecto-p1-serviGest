@@ -11,6 +11,10 @@ import { RecuperarPage } from './modules/auth/pages/RecuperarPage.js';
 import { RestablecerPage } from './modules/auth/pages/RestablecerPage.js';
 import { PerfilPage } from './modules/auth/pages/PerfilPage.js';
 import { UsuariosPage } from './modules/users/pages/UsuariosPage.js';
+// Integrante 2: clientes, sedes, ayuda y configuración
+import { ClientesPage } from './modules/clients/pages/ClientesPage.js';
+import { AyudaPage } from './modules/clients/pages/AyudaPage.js';
+import { ConfiguracionPage } from './modules/settings/pages/ConfiguracionPage.js';
 // Integrante 3: solicitudes
 import { NuevaSolicitudPage } from './modules/requests/pages/NuevaSolicitudPage.js';
 import { SolicitudDetallePage } from './modules/requests/pages/SolicitudDetallePage.js';
@@ -29,7 +33,6 @@ const RedireccionInicio: React.FC = () => {
  * `element` por la página real y conserva la ruta (el menú lateral ya apunta a ella).
  */
 const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas?: string; integrante?: number }[] = [
-  { ruta: '/clients', titulo: 'Clientes y sedes', descripcion: 'Empresas atendidas y sus sedes (CRUD del Administrador, consulta del Coordinador).', pantallas: 'A7 · A8 · CO6', integrante: 2 },
   { ruta: '/technicians', titulo: 'Técnicos', descripcion: 'Fichas del personal técnico, especialidades y disponibilidad.', pantallas: 'A5 · CO5', integrante: 2 },
   { ruta: '/catalogs', titulo: 'Catálogos', descripcion: 'Especialidades, categorías de averías y prioridades con su plazo.', pantallas: 'A9', integrante: 2 },
   { ruta: '/parameters', titulo: 'Parámetros', descripcion: 'Parámetros operativos del sistema.', pantallas: 'A9', integrante: 2 },
@@ -37,8 +40,6 @@ const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas
   { ruta: '/workload', titulo: 'Carga del equipo', descripcion: 'Carga activa por técnico (0 a 5 solicitudes activas).', pantallas: 'CO4', integrante: 4 },
   { ruta: '/audit', titulo: 'Auditoría', descripcion: 'Registro inalterable de auditoría del sistema.', integrante: 4 },
   { ruta: '/notifications', titulo: 'Notificaciones', descripcion: 'Avisos del rol y panel rápido de la campana.', pantallas: 'A10 · CO7 · T4 · C4', integrante: 4 },
-  { ruta: '/settings', titulo: 'Configuración', descripcion: 'Preferencias personales: apariencia, idioma y avisos.', pantallas: 'A11 · CO9 · T6 · C7' },
-  { ruta: '/help', titulo: 'Ayuda', descripcion: 'Preguntas frecuentes, guías cortas y contacto con soporte.', pantallas: 'C6' },
   { ruta: '/availability', titulo: 'Disponibilidad', descripcion: 'Disponibilidad del técnico para recibir solicitudes (aún sin diseño en Figma).' },
 ];
 
@@ -73,6 +74,28 @@ export function App() {
               }
             />
             <Route path="/usuarios" element={<Navigate to="/users" replace />} />
+
+            <Route
+              path="/clients"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN', 'COORDINADOR']}>
+                  <ClientesPage />
+                </RutaProtegida>
+              }
+            />
+            <Route path="/clientes" element={<Navigate to="/clients" replace />} />
+
+            <Route path="/settings" element={<ConfiguracionPage />} />
+            <Route path="/configuracion" element={<Navigate to="/settings" replace />} />
+            <Route
+              path="/help"
+              element={
+                <RutaProtegida rolesPermitidos={['CLIENTE']}>
+                  <AyudaPage />
+                </RutaProtegida>
+              }
+            />
+            <Route path="/ayuda" element={<Navigate to="/help" replace />} />
 
             <Route path="/requests" element={<SolicitudesPage />} />
             <Route path="/requests/new" element={<NuevaSolicitudPage />} />
