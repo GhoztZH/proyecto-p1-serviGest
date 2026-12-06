@@ -27,7 +27,7 @@ export const AccesoLayout: React.FC<AccesoLayoutProps> = ({ icono, titulo, subti
       </Link>
 
       <div className="acceso__lema">
-        <h2>El panel operativo de ODÍN.</h2>
+        <h2>Panel operativo de ODÍN.</h2>
         <p className="texto-tenue">Acceso exclusivo para el equipo: administradores, coordinadores y técnicos de campo.</p>
       </div>
 
