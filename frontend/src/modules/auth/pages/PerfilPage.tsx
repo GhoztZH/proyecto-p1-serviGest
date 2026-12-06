@@ -13,6 +13,7 @@ import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { authService } from '../services/auth.service.js';
 import { RequisitosPassword, requisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
+import { MiEmpresaCard } from '../../clients/components/MiEmpresaCard.js';
 import { FichaTecnicaTarjeta } from '../../technicians/components/PerfilTecnicoTarjeta.js';
 import '../auth.css';
 
@@ -54,7 +55,6 @@ const PERMISOS: Record<Rol, { titulo: string; chips: string[]; filas: [string, s
 
 /** Datos propios del rol que entrega otro módulo (todavía sin endpoint). */
 const DATOS_DE_MODULO: Partial<Record<Rol, { titulo: string; detalle: string }>> = {
-  CLIENTE: { titulo: 'Mi empresa', detalle: 'Razón social y sedes registradas: módulo clients (Integrante 2).' },
 };
 
 /** A3 / CO8 / T5 / C5 · Mi perfil (común para los cuatro roles). */
@@ -218,6 +218,8 @@ export const PerfilPage: React.FC = () => {
           </Tarjeta>
 
           {user.rol === 'TECNICO' && <FichaTecnicaTarjeta tecnicoId={user.tecnicoId} />}
+
+          {user.rol === 'CLIENTE' && <MiEmpresaCard clienteId={user.clienteId} />}
 
           {datosModulo && (
             <Tarjeta titulo={datosModulo.titulo} extra={<Marcador titulo={datosModulo.detalle} />}>

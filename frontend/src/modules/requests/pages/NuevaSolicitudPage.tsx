@@ -10,6 +10,7 @@ import { EncabezadoPagina } from '../../../shared/components/organisms/Encabezad
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta';
 import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores';
 import { solicitudService } from '../services/solicitud.service';
+import { leerPreferencias } from '../../settings/services/preferencias.js';
 import { ArchivosElegidos, MAXIMO_ARCHIVOS, ZonaArchivos, motivoRechazo } from '../components/Adjuntos';
 import type { SolicitudNueva } from '../types/solicitud.types';
 import '../requests.css';
@@ -68,7 +69,7 @@ export function NuevaSolicitudPage() {
     api.get<{ data: CatalogoItem[] }>('/catalogos/prioridades').then((r) => setPrioridades(r.data.data ?? [])).catch(() => {});
   }, [esCliente]);
 
-  // Sedes del cliente; si tiene una sola, se precarga.
+  // Sedes del cliente; si tiene sede predeterminada o una sola, se precarga.
   useEffect(() => {
     const clienteId = esCliente ? user?.clienteId : Number(f.cliente_id);
     if (!clienteId) return;
@@ -77,10 +78,17 @@ export function NuevaSolicitudPage() {
       .then((r) => {
         const activas = (r.data.data ?? []).filter((s) => s.activo !== false);
         setSedes(activas);
-        if (activas.length === 1) setF((prev) => (prev.sede_id ? prev : { ...prev, sede_id: String(activas[0]!.id) }));
+        const prefSede = esCliente ? leerPreferencias(user?.id, 'CLIENTE').sedePredeterminada : '';
+        const preelegida =
+          prefSede && activas.some((s) => String(s.id) === prefSede)
+            ? prefSede
+            : activas.length === 1
+              ? String(activas[0]!.id)
+              : '';
+        if (preelegida) setF((prev) => (prev.sede_id ? prev : { ...prev, sede_id: preelegida }));
       })
       .catch(() => setSedes([]));
-  }, [f.cliente_id, esCliente, user?.clienteId]);
+  }, [f.cliente_id, esCliente, user?.clienteId, user?.id]);
 
   const cambiar = (campo: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const valor = e.target.value;

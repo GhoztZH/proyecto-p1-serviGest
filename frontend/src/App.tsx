@@ -24,6 +24,9 @@ import { ClientesPage } from './modules/clients/pages/ClientesPage.js';
 import { NuevoClientePage } from './modules/clients/pages/NuevoClientePage.js';
 import { CatalogosPage } from './modules/catalogs/pages/CatalogosPage.js';
 import { ParametrosPage } from './modules/catalogs/pages/ParametrosPage.js';
+// Ayuda del cliente y configuración personal
+import { AyudaPage } from './modules/clients/pages/AyudaPage.js';
+import { ConfiguracionPage } from './modules/settings/pages/ConfiguracionPage.js';
 
 /** Redirección al inicio correspondiente por rol */
 const RedireccionInicio: React.FC = () => {
@@ -56,8 +59,6 @@ const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas
   { ruta: '/workload', titulo: 'Carga del equipo', descripcion: 'Carga activa por técnico (0 a 5 solicitudes activas).', pantallas: 'CO4', integrante: 4 },
   { ruta: '/audit', titulo: 'Auditoría', descripcion: 'Registro inalterable de auditoría del sistema.', integrante: 4 },
   { ruta: '/notifications', titulo: 'Notificaciones', descripcion: 'Avisos del rol y panel rápido de la campana.', pantallas: 'A10 · CO7 · T4 · C4', integrante: 4 },
-  { ruta: '/settings', titulo: 'Configuración', descripcion: 'Preferencias personales: apariencia, idioma y avisos.', pantallas: 'A11 · CO9 · T6 · C7' },
-  { ruta: '/help', titulo: 'Ayuda', descripcion: 'Preguntas frecuentes, guías cortas y contacto con soporte.', pantallas: 'C6' },
 ];
 
 export function App() {
@@ -91,6 +92,18 @@ export function App() {
               }
             />
             <Route path="/usuarios" element={<Navigate to="/users" replace />} />
+
+            <Route path="/settings" element={<ConfiguracionPage />} />
+            <Route path="/configuracion" element={<Navigate to="/settings" replace />} />
+            <Route
+              path="/help"
+              element={
+                <RutaProtegida rolesPermitidos={['CLIENTE']}>
+                  <AyudaPage />
+                </RutaProtegida>
+              }
+            />
+            <Route path="/ayuda" element={<Navigate to="/help" replace />} />
 
             <Route path="/requests" element={<SolicitudesPage />} />
             <Route path="/requests/new" element={<NuevaSolicitudPage />} />
