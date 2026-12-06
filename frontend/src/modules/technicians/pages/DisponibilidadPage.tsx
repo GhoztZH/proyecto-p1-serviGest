@@ -9,6 +9,7 @@ import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { tecnicoService } from '../services/tecnico.service.js';
 import type { Tecnico } from '../types/tecnico.types.js';
+import { PerfilTecnicoTarjeta } from '../components/PerfilTecnicoTarjeta.js';
 import '../technicians.css';
 
 /**
@@ -124,31 +125,7 @@ export const DisponibilidadPage: React.FC = () => {
         </div>
 
         <div className="pila">
-          <Tarjeta titulo="Perfil técnico" extra={<span className="nota">Lo define el administrador</span>}>
-            <div className="pila pila--sm">
-              <span className="nota">Especialidades</span>
-              {tecnico.especialidades.length > 0 ? (
-                <div className="tecnico__chips">
-                  {tecnico.especialidades.map((e) => (
-                    <Badge key={e.id}>{e.nombre}</Badge>
-                  ))}
-                </div>
-              ) : (
-                <span className="nota">Sin especialidades registradas</span>
-              )}
-            </div>
-            <hr className="tarjeta__divisor" />
-            <div className="pila pila--sm">
-              <div className="fila-dato">
-                <span className="fila-dato__etiqueta">Solicitudes simultáneas</span>
-                <span className="fila-dato__valor">Hasta {tecnico.max_solicitudes_activas}</span>
-              </div>
-              <div className="fila-dato">
-                <span className="fila-dato__etiqueta">Disponible para asignaciones</span>
-                <Badge tone={tecnico.disponible ? 'success' : 'neutral'}>{tecnico.disponible ? 'Sí' : 'No'}</Badge>
-              </div>
-            </div>
-          </Tarjeta>
+          <PerfilTecnicoTarjeta tecnico={tecnico} />
         </div>
       </div>
     </>

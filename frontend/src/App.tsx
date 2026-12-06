@@ -17,13 +17,35 @@ import { SolicitudDetallePage } from './modules/requests/pages/SolicitudDetalleP
 import { SolicitudesPage } from './modules/requests/pages/SolicitudesPage.js';
 // Rol técnico: disponibilidad
 import { DisponibilidadPage } from './modules/technicians/pages/DisponibilidadPage.js';
+import { MiPanelPage } from './modules/technicians/pages/MiPanelPage.js';
+// Integrante 2: técnicos, clientes y sedes, catálogos y parámetros
+import { TecnicosPage } from './modules/technicians/pages/TecnicosPage.js';
+import { ClientesPage } from './modules/clients/pages/ClientesPage.js';
+import { NuevoClientePage } from './modules/clients/pages/NuevoClientePage.js';
+import { CatalogosPage } from './modules/catalogs/pages/CatalogosPage.js';
+import { ParametrosPage } from './modules/catalogs/pages/ParametrosPage.js';
 
 /** Redirección al inicio correspondiente por rol */
 const RedireccionInicio: React.FC = () => {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
   if (user.rol === 'ADMIN') return <Navigate to="/users" replace />;
+  if (user.rol === 'TECNICO') return <Navigate to="/dashboard" replace />;
   return <Navigate to="/requests" replace />;
+};
+
+/** /dashboard: el técnico ve T1 · Mi panel; A1 y CO1 siguen pendientes (Integrante 4). */
+const PanelInicio: React.FC = () => {
+  const { user } = useAuth();
+  if (user?.rol === 'TECNICO') return <MiPanelPage />;
+  return (
+    <ModuloPendiente
+      titulo="Dashboard"
+      descripcion="Reportes globales y dashboard operativo."
+      pantallas="A1 · CO1"
+      integrante={4}
+    />
+  );
 };
 
 /**
@@ -31,11 +53,6 @@ const RedireccionInicio: React.FC = () => {
  * `element` por la página real y conserva la ruta (el menú lateral ya apunta a ella).
  */
 const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas?: string; integrante?: number }[] = [
-  { ruta: '/clients', titulo: 'Clientes y sedes', descripcion: 'Empresas atendidas y sus sedes (CRUD del Administrador, consulta del Coordinador).', pantallas: 'A7 · A8 · CO6', integrante: 2 },
-  { ruta: '/technicians', titulo: 'Técnicos', descripcion: 'Fichas del personal técnico, especialidades y disponibilidad.', pantallas: 'A5 · CO5', integrante: 2 },
-  { ruta: '/catalogs', titulo: 'Catálogos', descripcion: 'Especialidades, categorías de averías y prioridades con su plazo.', pantallas: 'A9', integrante: 2 },
-  { ruta: '/parameters', titulo: 'Parámetros', descripcion: 'Parámetros operativos del sistema.', pantallas: 'A9', integrante: 2 },
-  { ruta: '/dashboard', titulo: 'Dashboard', descripcion: 'Reportes globales, dashboard operativo y panel del técnico.', pantallas: 'A1 · CO1 · T1', integrante: 4 },
   { ruta: '/workload', titulo: 'Carga del equipo', descripcion: 'Carga activa por técnico (0 a 5 solicitudes activas).', pantallas: 'CO4', integrante: 4 },
   { ruta: '/audit', titulo: 'Auditoría', descripcion: 'Registro inalterable de auditoría del sistema.', integrante: 4 },
   { ruta: '/notifications', titulo: 'Notificaciones', descripcion: 'Avisos del rol y panel rápido de la campana.', pantallas: 'A10 · CO7 · T4 · C4', integrante: 4 },
@@ -83,11 +100,53 @@ export function App() {
             <Route path="/solicitudes/nueva" element={<Navigate to="/requests/new" replace />} />
             <Route path="/solicitudes/:id" element={<SolicitudDetallePage />} />
 
+            <Route path="/dashboard" element={<PanelInicio />} />
             <Route
               path="/availability"
               element={
                 <RutaProtegida rolesPermitidos={['TECNICO']}>
                   <DisponibilidadPage />
+                </RutaProtegida>
+              }
+            />
+
+            <Route
+              path="/technicians"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN', 'COORDINADOR']}>
+                  <TecnicosPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/clients"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN', 'COORDINADOR']}>
+                  <ClientesPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/clients/new"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN']}>
+                  <NuevoClientePage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/catalogs"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN']}>
+                  <CatalogosPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/parameters"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN']}>
+                  <ParametrosPage />
                 </RutaProtegida>
               }
             />

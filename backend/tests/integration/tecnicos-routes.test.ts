@@ -4,27 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../../src/shared/domain/auth-user.js';
 import { errorHandler } from '../../src/shared/http/error-handler.js';
 import { TecnicoService } from '../../src/modules/technicians/application/tecnico.service.js';
-import type { Tecnico, TecnicoRepository } from '../../src/modules/technicians/domain/tecnico.types.js';
 import { tecnicoRoutes } from '../../src/modules/technicians/presentation/tecnico.routes.js';
+import { cuentasFalsas, fichaBase, repoTecnicosEnMemoria } from '../support/tecnico-fakes.js';
 
-const ficha: Tecnico = {
-  id: 4,
-  usuario_id: 11,
-  nombre: 'Carlos Vera',
-  email: 'carlos@example.test',
-  cedula: '0912345678',
-  telefono: null,
-  disponible: true,
-  max_solicitudes_activas: 5,
-  carga_actual: 2,
-  activo: true,
-  especialidades: [],
-  created_at: new Date('2025-01-01T00:00:00Z'),
-  updated_at: new Date('2025-01-01T00:00:00Z'),
-};
+const ficha = { ...fichaBase, carga_actual: 2, especialidades: [] };
 
 const usuarios: Record<string, AuthUser> = {
   tecnico: { id: 11, email: 'carlos@example.test', nombre: 'Carlos Vera', rol: 'TECNICO', clienteId: null, tecnicoId: 4 },
+  admin: { id: 1, email: 'admin@example.test', nombre: 'Admin', rol: 'ADMIN', clienteId: null, tecnicoId: null },
   coordinador: { id: 2, email: 'coord@example.test', nombre: 'Coord', rol: 'COORDINADOR', clienteId: null, tecnicoId: null },
   cliente: { id: 30, email: 'cli@example.test', nombre: 'Cliente', rol: 'CLIENTE', clienteId: 7, tecnicoId: null },
 };
@@ -37,14 +24,8 @@ const authenticate: RequestHandler = (req, _res, next) => {
 };
 
 function makeApp() {
-  let actual = { ...ficha };
-  const repo: TecnicoRepository = {
-    buscarPorId: vi.fn(async (id: number) => (id === ficha.id ? { ...actual } : undefined)),
-    cambiarDisponibilidad: vi.fn(async (_id: number, disponible: boolean) => {
-      actual = { ...actual, disponible };
-    }),
-  };
-  const service = new TecnicoService(repo, { registrar: vi.fn(async () => {}) }, { run: async (work) => work(), afterCommit: vi.fn() });
+  const repo = repoTecnicosEnMemoria(ficha);
+  const service = new TecnicoService(repo, { registrar: vi.fn(async () => {}) }, { run: async (work) => work(), afterCommit: vi.fn() }, cuentasFalsas());
   const app = express();
   app.use(express.json());
   app.use('/api', tecnicoRoutes(service, authenticate));
@@ -99,5 +80,34 @@ describe('rutas del técnico', () => {
     const { app } = makeApp();
     const res = await request(app).get('/api/tecnicos/99').set('x-test-user', 'coordinador');
     expect(res.status).toBe(404);
+  });
+
+  it('GET /api/tecnicos lista con paginación para gestión y lo niega al técnico', async () => {
+    const { app } = makeApp();
+    const ok = await request(app).get('/api/tecnicos?disponible=true&page=1&limit=10').set('x-test-user', 'coordinador');
+    expect(ok.status).toBe(200);
+    expect(ok.body.meta).toMatchObject({ page: 1, limit: 10, total: 1 });
+    const no = await request(app).get('/api/tecnicos').set('x-test-user', 'tecnico');
+    expect(no.status).toBe(403);
+  });
+
+  it('POST /api/tecnicos solo para ADMIN y valida el cuerpo', async () => {
+    const { app } = makeApp();
+    const cuerpo = { nombre: 'Ana Ruiz', email: 'ana@example.test', password: 'Segura2026', cedula: '1710034065', especialidades: [1] };
+    expect((await request(app).post('/api/tecnicos').set('x-test-user', 'coordinador').send(cuerpo)).status).toBe(403);
+    const mal = await request(app).post('/api/tecnicos').set('x-test-user', 'admin').send({ ...cuerpo, especialidades: [] });
+    expect(mal.status).toBe(422);
+    const ok = await request(app).post('/api/tecnicos').set('x-test-user', 'admin').send(cuerpo);
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ cedula: '1710034065', especialidades: [{ id: 1 }] });
+  });
+
+  it('PUT y DELETE /api/tecnicos/:id son exclusivos del ADMIN', async () => {
+    const { app } = makeApp();
+    expect((await request(app).put('/api/tecnicos/4').set('x-test-user', 'coordinador').send({ disponible: false })).status).toBe(403);
+    const put = await request(app).put('/api/tecnicos/4').set('x-test-user', 'admin').send({ max_solicitudes_activas: 7 });
+    expect(put.status).toBe(200);
+    expect(put.body.max_solicitudes_activas).toBe(7);
+    expect((await request(app).delete('/api/tecnicos/4').set('x-test-user', 'admin')).status).toBe(204);
   });
 });

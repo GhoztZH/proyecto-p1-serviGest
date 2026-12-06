@@ -18,3 +18,65 @@
   flex-direction: column;
   gap: 2px;
 }
+
+/* T1 · Mi panel: fila de indicadores */
+.tecnico__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.tecnico__kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.tecnico__cifra {
+  font-size: var(--text-cifra-grande-size);
+  font-weight: var(--text-cifra-grande-weight);
+  line-height: var(--text-cifra-grande-line);
+  color: var(--color-text);
+}
+
+@media (max-width: 1024px) {
+  .tecnico__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tecnico__kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A5 · CO5 · Técnicos */
+.tecnico__carga {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 96px;
+}
+
+.tecnico__especialidades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.tecnico__opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-text);
+}
+
+.tecnico__opcion input {
+  accent-color: var(--color-accent);
+  width: 16px;
+  height: 16px;
+}

@@ -17,3 +17,26 @@ export interface Tecnico {
   activo: boolean;
   especialidades: EspecialidadResumen[];
 }
+
+/** Contrato TecnicoNuevo (POST /api/tecnicos). */
+export interface TecnicoNuevo {
+  nombre: string;
+  email: string;
+  password: string;
+  cedula: string;
+  telefono?: string;
+  max_solicitudes_activas?: number;
+  especialidades: number[];
+}
+
+/** Cambios que puede hacer el ADMIN (PUT /api/tecnicos/{id}). */
+export type TecnicoCambios = Partial<Omit<TecnicoNuevo, 'password'> & { disponible: boolean; activo: boolean }>;
+
+export interface FiltroTecnicos {
+  page?: number;
+  limit?: number;
+  q?: string;
+  especialidad_id?: number | '';
+  disponible?: boolean | '';
+  activo?: boolean | '';
+}
