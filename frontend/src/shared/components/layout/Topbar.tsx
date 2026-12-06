@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import type { Miga } from '../../context/MigasContext.js';
 import { useTema } from '../../hooks/useTema.js';
 import { BuscadorGlobal } from '../../../modules/search/components/BuscadorGlobal.js';
-import { useNoLeidas } from '../../../modules/notifications/hooks/useNoLeidas.js';
+import { Campana } from '../../../modules/notifications/components/Campana.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { Avatar } from '../atoms/Avatar.js';
 
@@ -13,7 +13,7 @@ import { Avatar } from '../atoms/Avatar.js';
  * Franja del color del rol, miga de pan, búsqueda, tema, campana y avatar.
  *
  * - Búsqueda global: combobox con resultados por módulo según el rol (modules/search).
- * - Campana: lleva a /notifications y muestra el número de avisos sin leer.
+ * - Campana: contador de avisos sin leer y panel flotante con los últimos (modules/notifications).
  */
 export interface TopbarProps {
   migas: Miga[];
@@ -22,7 +22,6 @@ export interface TopbarProps {
 export const Topbar: React.FC<TopbarProps> = ({ migas }) => {
   const { tema, alternar } = useTema();
   const { isAuthenticated } = useAuth();
-  const noLeidas = useNoLeidas(isAuthenticated);
   const textoTema = tema === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro';
 
   return (
@@ -53,10 +52,7 @@ export const Topbar: React.FC<TopbarProps> = ({ migas }) => {
           <button type="button" className="boton-icono" onClick={alternar} aria-label={textoTema} title={textoTema}>
             {tema === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </button>
-          <Link to="/notifications" className="boton-icono" aria-label={noLeidas > 0 ? `Notificaciones: ${noLeidas} sin leer` : "Notificaciones"} title="Notificaciones">
-            <Bell aria-hidden="true" />
-            {noLeidas > 0 && <span className="boton-icono__contador" aria-hidden="true">{noLeidas > 99 ? "99+" : noLeidas}</span>}
-          </Link>
+          {isAuthenticated && <Campana />}
           <Link to="/profile" aria-label="Mi perfil" title="Mi perfil">
             <Avatar size="m" />
           </Link>
