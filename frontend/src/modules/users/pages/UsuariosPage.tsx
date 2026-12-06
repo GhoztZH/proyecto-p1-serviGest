@@ -9,6 +9,7 @@ import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
+import { useBusquedaDeUrl } from '../../../shared/hooks/useBusquedaDeUrl.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { PanelUsuario, type ModoPanel } from '../components/PanelUsuario.js';
 
@@ -36,6 +37,8 @@ export const UsuariosPage: React.FC = () => {
   const [aviso, setAviso] = useState<string | null>(null);
 
   // La búsqueda se aplica al dejar de escribir.
+  useBusquedaDeUrl(setBusqueda);
+
   useEffect(() => {
     const t = setTimeout(() => setBusquedaAplicada(busqueda.trim()), 300);
     return () => clearTimeout(t);

@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './shared/context/AuthContext.js';
 import { AppLayout } from './shared/components/layout/AppLayout.js';
 import { RutaProtegida } from './shared/components/layout/RutaProtegida.js';
-import { ModuloPendiente } from './shared/components/organisms/ModuloPendiente.js';
 
 // Integrante 1: acceso, perfil y usuarios
 import { LoginPage } from './modules/auth/pages/LoginPage.js';
@@ -26,6 +25,8 @@ import { CatalogosPage } from './modules/catalogs/pages/CatalogosPage.js';
 import { ParametrosPage } from './modules/catalogs/pages/ParametrosPage.js';
 // Integrante 4: reportes del administrador (A1)
 import { ReportesPage } from './modules/dashboard/pages/ReportesPage.js';
+import { DashboardOperativoPage } from './modules/dashboard/pages/DashboardOperativoPage.js';
+import { CargaEquipoPage } from './modules/technicians/pages/CargaEquipoPage.js';
 import { AuditoriaPage } from './modules/audit/pages/AuditoriaPage.js';
 import { NotificacionesPage } from './modules/notifications/pages/NotificacionesPage.js';
 // Ayuda del cliente y configuración personal
@@ -41,28 +42,14 @@ const RedireccionInicio: React.FC = () => {
   return <Navigate to="/requests" replace />;
 };
 
-/** /dashboard: el técnico ve T1 · Mi panel; A1 y CO1 siguen pendientes (Integrante 4). */
+/** /dashboard: cada rol tiene su pantalla de inicio (A1 reportes · CO1 operativo · T1 mi panel). */
 const PanelInicio: React.FC = () => {
   const { user } = useAuth();
   if (user?.rol === 'TECNICO') return <MiPanelPage />;
   if (user?.rol === 'ADMIN') return <ReportesPage />;
-  return (
-    <ModuloPendiente
-      titulo="Dashboard"
-      descripcion="Reportes globales y dashboard operativo."
-      pantallas="A1 · CO1"
-      integrante={4}
-    />
-  );
+  if (user?.rol === 'COORDINADOR') return <DashboardOperativoPage />;
+  return <Navigate to="/requests" replace />;
 };
-
-/**
- * Pantallas pendientes de otros integrantes. Al integrar un módulo, reemplaza su
- * `element` por la página real y conserva la ruta (el menú lateral ya apunta a ella).
- */
-const PENDIENTES: { ruta: string; titulo: string; descripcion: string; pantallas?: string; integrante?: number }[] = [
-  { ruta: '/workload', titulo: 'Carga del equipo', descripcion: 'Carga activa por técnico (0 a 5 solicitudes activas).', pantallas: 'CO4', integrante: 4 },
-];
 
 export function App() {
   return (
@@ -177,9 +164,14 @@ export function App() {
             />
             <Route path="/notifications" element={<NotificacionesPage />} />
 
-            {PENDIENTES.map(({ ruta, ...p }) => (
-              <Route key={ruta} path={ruta} element={<ModuloPendiente {...p} />} />
-            ))}
+            <Route
+              path="/workload"
+              element={
+                <RutaProtegida rolesPermitidos={['ADMIN', 'COORDINADOR']}>
+                  <CargaEquipoPage />
+                </RutaProtegida>
+              }
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

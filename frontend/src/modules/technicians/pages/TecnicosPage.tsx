@@ -11,6 +11,7 @@ import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { useAuth } from '../../../shared/context/AuthContext.js';
+import { useBusquedaDeUrl } from '../../../shared/hooks/useBusquedaDeUrl.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { catalogoService } from '../../catalogs/services/catalogo.service.js';
 import type { Especialidad } from '../../catalogs/types/catalogo.types.js';
@@ -76,6 +77,8 @@ export const TecnicosPage: React.FC = () => {
   useEffect(() => {
     catalogoService.especialidades().then(setEspecialidades).catch(() => setEspecialidades([]));
   }, []);
+
+  useBusquedaDeUrl(setBusqueda);
 
   useEffect(() => {
     const t = setTimeout(() => setBusquedaAplicada(busqueda.trim()), 300);

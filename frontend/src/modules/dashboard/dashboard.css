@@ -35,3 +35,45 @@
 @media (max-width: 640px) {
   .reportes__kpis { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Evolución diaria */
+.evolucion {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 140px;
+}
+
+.evolucion__dia {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 0;
+}
+
+.evolucion__columna {
+  flex: 1;
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+}
+
+.evolucion__columna--creadas,
+.leyenda__punto--creadas { background: var(--color-role, #3b6fd4); }
+
+.evolucion__columna--resueltas,
+.leyenda__punto--resueltas { background: var(--color-success, #2e8b57); }
+
+.leyenda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 12px;
+}
+
+.leyenda__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}

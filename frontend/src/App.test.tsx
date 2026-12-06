@@ -29,7 +29,7 @@ describe('application routes', () => {
   it('protects request pages and sends unauthenticated visitors to login', async () => {
     render(<App />);
 
-    expect(await screen.findByText('El panel operativo de ODÍN.')).toBeInTheDocument();
+    expect(await screen.findByText('Panel operativo de ODÍN.')).toBeInTheDocument();
     expect(mocks.listarSolicitudes).not.toHaveBeenCalled();
   });
 

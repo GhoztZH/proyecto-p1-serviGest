@@ -201,7 +201,79 @@
   background-color: var(--color-bg);
   color: var(--color-text-muted);
   font-size: var(--text-cuerpo-normal-size);
-  cursor: not-allowed;
+  position: relative;
+}
+
+.buscador-global:focus-within {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.buscador-global input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.buscador-global input::placeholder { color: var(--color-text-muted); }
+
+.buscador-global__panel {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  width: 360px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: var(--space-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+  z-index: var(--z-dropdown);
+}
+
+.buscador-global__estado { margin: 0; padding: var(--space-md); color: var(--color-text-muted); }
+
+.buscador-global__grupo {
+  margin: var(--space-sm) var(--space-sm) var(--space-xs);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.buscador-global__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.buscador-global__opcion:hover,
+.buscador-global__opcion--activa { background-color: var(--color-fill-subtle); }
+
+.buscador-global__titulo { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.buscador-global__detalle { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.buscador-global__todas {
+  width: 100%;
+  margin-top: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border: none;
+  border-top: var(--border-width) solid var(--color-border);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .buscador-global svg {
@@ -393,4 +465,22 @@
   .buscador-global {
     display: none;
   }
+}
+
+/* Contador de notificaciones sin leer sobre la campana */
+.boton-icono { position: relative; }
+.boton-icono__contador {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-error, #c0392b);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
 }

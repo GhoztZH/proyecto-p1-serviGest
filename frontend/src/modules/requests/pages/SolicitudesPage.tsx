@@ -9,6 +9,7 @@ import { Aviso } from '../../../shared/components/molecules/Aviso';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina';
+import { useBusquedaDeUrl } from '../../../shared/hooks/useBusquedaDeUrl.js';
 import { mensajeDeError } from '../../../shared/utils/errores';
 import { solicitudService } from '../services/solicitud.service';
 import { EstadoBadge, PlazoBadge } from '../components/EstadoSolicitud';
@@ -131,6 +132,8 @@ export function SolicitudesPage() {
   const [error, setError] = useState<string | null>(null);
   const [contadores, setContadores] = useState<Record<string, number>>({});
   const [pendientes, setPendientes] = useState<Pendientes>({});
+
+  useBusquedaDeUrl(setQ);
 
   useEffect(() => {
     const t = setTimeout(() => setQAplicada(q.trim()), 300);

@@ -17,6 +17,12 @@
 
 html {
   color-scheme: light;
+  /* Estándar de maquetado: el carril del scroll vertical siempre está reservado.
+     Así el ancho útil no cambia (ni el diseño se "achica") cuando una pantalla
+     crece y aparece la barra de desplazamiento. overflow-y: scroll es el respaldo
+     para navegadores sin scrollbar-gutter. */
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 html[data-theme='dark'] {

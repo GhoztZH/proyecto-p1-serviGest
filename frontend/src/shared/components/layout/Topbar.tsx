@@ -1,18 +1,19 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Moon, Search, Sun } from 'lucide-react';
+import { Bell, Moon, Sun } from 'lucide-react';
 import type { Miga } from '../../context/MigasContext.js';
 import { useTema } from '../../hooks/useTema.js';
+import { BuscadorGlobal } from '../../../modules/search/components/BuscadorGlobal.js';
+import { useNoLeidas } from '../../../modules/notifications/hooks/useNoLeidas.js';
+import { useAuth } from '../../context/AuthContext.js';
 import { Avatar } from '../atoms/Avatar.js';
 
 /**
  * Barra superior (DS · Organismos · Barra superior, vigente).
  * Franja del color del rol, miga de pan, búsqueda, tema, campana y avatar.
  *
- * Marcadores ligeros (sin datos en la API todavía):
- * - Búsqueda global: no existe endpoint; el campo se muestra deshabilitado.
- * - Campana: lleva a /notifications (módulo notifications, Integrante 4); sin contador
- *   hasta que ese módulo exponga los pendientes.
+ * - Búsqueda global: combobox con resultados por módulo según el rol (modules/search).
+ * - Campana: lleva a /notifications y muestra el número de avisos sin leer.
  */
 export interface TopbarProps {
   migas: Miga[];
@@ -20,6 +21,8 @@ export interface TopbarProps {
 
 export const Topbar: React.FC<TopbarProps> = ({ migas }) => {
   const { tema, alternar } = useTema();
+  const { isAuthenticated } = useAuth();
+  const noLeidas = useNoLeidas(isAuthenticated);
   const textoTema = tema === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro';
 
   return (
@@ -46,15 +49,13 @@ export const Topbar: React.FC<TopbarProps> = ({ migas }) => {
         </nav>
 
         <div className="barra-superior__acciones">
-          <div className="buscador-global" aria-disabled="true" title="Búsqueda global: aún no hay un endpoint en la API">
-            <Search aria-hidden="true" />
-            <span>Buscar…</span>
-          </div>
+          <BuscadorGlobal />
           <button type="button" className="boton-icono" onClick={alternar} aria-label={textoTema} title={textoTema}>
             {tema === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           </button>
-          <Link to="/notifications" className="boton-icono" aria-label="Notificaciones" title="Notificaciones">
+          <Link to="/notifications" className="boton-icono" aria-label={noLeidas > 0 ? `Notificaciones: ${noLeidas} sin leer` : "Notificaciones"} title="Notificaciones">
             <Bell aria-hidden="true" />
+            {noLeidas > 0 && <span className="boton-icono__contador" aria-hidden="true">{noLeidas > 99 ? "99+" : noLeidas}</span>}
           </Link>
           <Link to="/profile" aria-label="Mi perfil" title="Mi perfil">
             <Avatar size="m" />

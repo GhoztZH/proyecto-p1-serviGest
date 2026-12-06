@@ -1,7 +1,9 @@
 import path from 'node:path';
 import type { Router } from 'express';
 import { loadConfig, type AppConfig } from './shared/config/env.js';
-import { noopAuditLogger } from './shared/application/ports.js';
+import { createAuditModule, type AuditModule } from './modules/audit/index.js';
+import { createDashboardModule, type DashboardModule } from './modules/dashboard/index.js';
+import { createNotificationsModule, type NotificationsModule } from './modules/notifications/index.js';
 import { pool } from './shared/db/connection.js';
 import { PgDatabase, type Database } from './shared/db/database.js';
 import { createAuthModule, Argon2Hasher, type AuthModule } from './modules/auth/index.js';
@@ -24,6 +26,9 @@ export interface AppContainer {
   clients: ClientsModule;
   catalogs: CatalogsModule;
   parameters: ParametersModule;
+  audit: AuditModule;
+  notifications: NotificationsModule;
+  dashboard: DashboardModule;
   routers: Router[];
 }
 
@@ -31,7 +36,10 @@ export function createContainer(): AppContainer {
   const config = loadConfig();
   const db = new PgDatabase(pool);
   const hasher = new Argon2Hasher();
-  const audit = noopAuditLogger;
+  const zonaHoraria = process.env.TIMEZONE ?? 'America/Guayaquil';
+  const auditModule = createAuditModule(db, zonaHoraria);
+  const audit = auditModule.logger;
+  const notifications = createNotificationsModule(db);
 
   const users = createUsersModule(db, hasher, audit);
   const auth = createAuthModule(db, config, users.repo, hasher, audit);
@@ -42,11 +50,12 @@ export function createContainer(): AppContainer {
   const requests = createRequestsModule({
     db,
     historial: new PgHistorialSolicitudes(db),
-    eventos: { publicar: async () => {} },
+    eventos: notifications.eventos,
     parametros: parameters.service,
     uploadsDir: process.env.UPLOADS_DIR ?? path.resolve(process.cwd(), 'uploads'),
-    zonaHoraria: process.env.TIMEZONE ?? 'America/Guayaquil',
+    zonaHoraria,
   });
+  const dashboard = createDashboardModule(db, parameters.service, zonaHoraria);
 
   return {
     config,
@@ -59,6 +68,9 @@ export function createContainer(): AppContainer {
     clients,
     catalogs,
     parameters,
+    audit: auditModule,
+    notifications,
+    dashboard,
     routers: [
       auth.routes(),
       users.routes(auth.authenticate),
@@ -67,6 +79,9 @@ export function createContainer(): AppContainer {
       clients.routes(auth.authenticate),
       catalogs.routes(auth.authenticate),
       parameters.routes(auth.authenticate),
+      auditModule.routes(auth.authenticate),
+      notifications.routes(auth.authenticate),
+      dashboard.routes(auth.authenticate),
     ],
   };
 }

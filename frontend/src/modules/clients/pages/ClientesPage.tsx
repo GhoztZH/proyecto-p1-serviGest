@@ -7,6 +7,7 @@ import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { useAuth } from '../../../shared/context/AuthContext.js';
+import { useBusquedaDeUrl } from '../../../shared/hooks/useBusquedaDeUrl.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
 import { PanelCliente, type ModoPanelCliente } from '../components/PanelCliente.js';
 import { clienteService } from '../services/cliente.service.js';
@@ -37,6 +38,8 @@ export const ClientesPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<ModoPanelCliente>({ modo: 'vacio' });
   const [aviso, setAviso] = useState<string | null>(null);
+
+  useBusquedaDeUrl(setBusqueda);
 
   useEffect(() => {
     const t = setTimeout(() => setBusquedaAplicada(busqueda.trim()), 300);
