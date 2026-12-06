@@ -23,7 +23,7 @@ describe('AyudaPage', () => {
     expect(screen.getByText(/hasta 5 archivos por carga/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Escribir a soporte/i })).toHaveAttribute(
       'href',
-      expect.stringContaining('mailto:soporte@servigest.ec'),
+      expect.stringContaining('mailto:soporte@odin.ec'),
     );
   });
 });

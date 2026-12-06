@@ -169,7 +169,7 @@ export const AyudaPage: React.FC = () => {
             <div className="pila pila--sm">
               <div className="fila-dato">
                 <span className="fila-dato__etiqueta">Correo</span>
-                <span className="fila-dato__valor">soporte@servigest.ec</span>
+                <span className="fila-dato__valor">soporte@odin.ec</span>
               </div>
               <div className="fila-dato">
                 <span className="fila-dato__etiqueta">Teléfono</span>
@@ -183,7 +183,7 @@ export const AyudaPage: React.FC = () => {
 
             <a
               className="btn btn--primary btn--bloque"
-              href="mailto:soporte@servigest.ec?subject=Soporte%20ServiGest%20Ecuador"
+              href="mailto:soporte@odin.ec?subject=Soporte%20OD%C3%8DN%20Ecuador"
             >
               <Mail aria-hidden="true" />
               Escribir a soporte

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import '../auth.css';
+import { OdinMark } from '../../../shared/components/atoms/OdinMark.js';
 
 /**
  * Plantilla de las pantallas de acceso (login, recuperar, restablecer).
@@ -25,8 +26,8 @@ export const AccesoLayout: React.FC<AccesoLayoutProps> = ({ icono, titulo, subti
   <div className="acceso">
     <aside className="acceso__presentacion">
       <Link to="/login" className="marca">
-        <span className="marca__logo" aria-hidden="true" />
-        <span>ServiGest</span>
+        <OdinMark className="marca__logo" />
+        <span>ODÍN</span>
       </Link>
 
       <div className="acceso__lema">

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 /**
- * Cliente HTTP unificado para consumir la API de ServiGest.
+ * Cliente HTTP unificado para consumir la API de ODÍN.
  * - Base URL: '/api' (redirigida en desarrollo por Vite hacia http://localhost:3000)
  * - Inyecta automáticamente el token Bearer si existe en localStorage
  */

@@ -14,7 +14,7 @@ vi.mock('../../clients/services/cliente.service.js', () => ({
 vi.mock('../../../shared/context/AuthContext.js', () => ({
   useAuth: () => ({
     role: 'CLIENTE',
-    user: { id: 42, email: 'cliente@servigest.ec', nombre: 'Cliente', rol: 'CLIENTE', clienteId: 7, tecnicoId: null },
+    user: { id: 42, email: 'cliente@odin.ec', nombre: 'Cliente', rol: 'CLIENTE', clienteId: 7, tecnicoId: null },
   }),
 }));
 
