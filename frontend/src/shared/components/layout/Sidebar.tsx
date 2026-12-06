@@ -6,6 +6,7 @@ import { NOMBRE_ROL } from '../../utils/roles.js';
 import { Avatar } from '../atoms/Avatar.js';
 import { Badge } from '../atoms/Badge.js';
 import { MENU_POR_ROL, itemActivo } from './menu.js';
+import { OdinMark } from '../atoms/OdinMark.js';
 
 /**
  * Barra lateral (DS · Organismos · Barra lateral, vigente).
@@ -23,9 +24,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ rol, rutaActual, nombreUsuario
 
   return (
     <aside className="barra-lateral">
-      <Link to="/" className="marca" aria-label="ServiGest, ir al inicio">
-        <span className="marca__logo" aria-hidden="true" />
-        <span>ServiGest</span>
+      <Link to="/" className="marca" aria-label="ODÍN, ir al inicio">
+        <OdinMark className="marca__logo" />
+        <span>ODÍN</span>
       </Link>
 
       <div className="barra-lateral__rol">

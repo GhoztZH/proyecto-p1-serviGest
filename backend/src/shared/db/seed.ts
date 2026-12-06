@@ -1,7 +1,7 @@
 import { Argon2Hasher } from '../../modules/auth/index.js';
 import { pool } from './connection.js';
 
-const PASSWORD_PRUEBA = 'Servigest2026';
+const PASSWORD_PRUEBA = 'Odin2026';
 
 async function seed(): Promise<void> {
   const hasher = new Argon2Hasher();
@@ -48,12 +48,12 @@ async function seed(): Promise<void> {
       ON CONFLICT (codigo) DO NOTHING
     `);
 
-    // 4. Usuarios de prueba (contraseña común: Servigest2026)
+    // 4. Usuarios de prueba (contraseña común: Odin2026)
     const usuarios = [
-      { email: 'admin@servigest.ec', nombre: 'Administrador ServiGest', rol: 'ADMIN' },
-      { email: 'coordinador@servigest.ec', nombre: 'Coordinador Operativo', rol: 'COORDINADOR' },
-      { email: 'tecnico@servigest.ec', nombre: 'Técnico de Campo', rol: 'TECNICO' },
-      { email: 'cliente@servigest.ec', nombre: 'Cliente Empresarial', rol: 'CLIENTE' },
+      { email: 'admin@odin.ec', nombre: 'Administrador ODÍN', rol: 'ADMIN' },
+      { email: 'coordinador@odin.ec', nombre: 'Coordinador Operativo', rol: 'COORDINADOR' },
+      { email: 'tecnico@odin.ec', nombre: 'Técnico de Campo', rol: 'TECNICO' },
+      { email: 'cliente@odin.ec', nombre: 'Cliente Empresarial', rol: 'CLIENTE' },
     ];
 
     const idsPorEmail = new Map<string, number>();
@@ -73,8 +73,8 @@ async function seed(): Promise<void> {
       idsPorEmail.set(u.email, res.rows[0]!.id);
     }
 
-    // 5. Perfil técnico para tecnico@servigest.ec
-    const tecnicoUserId = idsPorEmail.get('tecnico@servigest.ec')!;
+    // 5. Perfil técnico para tecnico@odin.ec
+    const tecnicoUserId = idsPorEmail.get('tecnico@odin.ec')!;
     await client.query(
       `INSERT INTO tecnicos (usuario_id, cedula, telefono, disponible, max_solicitudes_activas, activo)
        VALUES ($1, '0999999991', '0990000001', TRUE, 5, TRUE)
@@ -82,8 +82,8 @@ async function seed(): Promise<void> {
       [tecnicoUserId],
     );
 
-    // 6. Perfil cliente y sede principal para cliente@servigest.ec
-    const clienteUserId = idsPorEmail.get('cliente@servigest.ec')!;
+    // 6. Perfil cliente y sede principal para cliente@odin.ec
+    const clienteUserId = idsPorEmail.get('cliente@odin.ec')!;
     const clienteRes = await client.query<{ id: number }>(
       `INSERT INTO clientes (usuario_id, identificacion, razon_social, email, telefono, direccion, activo)
        VALUES ($1, '0999999999001', 'Empresa Demo S.A.', 'contacto@empresademo.ec', '042000000', 'Av. Principal 100', TRUE)
@@ -101,7 +101,7 @@ async function seed(): Promise<void> {
     );
 
     await client.query('COMMIT');
-    console.log('Seed completado correctamente. Usuarios de prueba listos (contraseña: Servigest2026).');
+    console.log('Seed completado correctamente. Usuarios de prueba listos (contraseña: Odin2026).');
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw error;

@@ -15,7 +15,7 @@ router.get('/health', async (_req: Request, res: Response) => {
 router.get('/saludo', (_req: Request, res: Response) => {
   res.json({
     ok: true,
-    mensaje: '¡Conexión exitosa con ServiGest API!',
+    mensaje: '¡Conexión exitosa con ODÍN API!',
   });
 });
 

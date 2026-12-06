@@ -49,7 +49,7 @@ export const LoginPage: React.FC = () => {
           onChange={(e) => setEmail(e.target.value)}
           required
           autoFocus
-          placeholder="nombre@servigest.ec"
+          placeholder="nombre@odin.ec"
         />
         <div className="pila pila--sm">
           <Field

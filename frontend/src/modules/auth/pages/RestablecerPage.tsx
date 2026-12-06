@@ -54,7 +54,7 @@ export const RestablecerPage: React.FC = () => {
     <AccesoLayout
       icono={<LockKeyhole aria-hidden="true" />}
       titulo="Crea una nueva contraseña"
-      subtitulo="La usarás desde ahora para ingresar a ServiGest."
+      subtitulo="La usarás desde ahora para ingresar a ODÍN."
     >
       {!token && (
         <Aviso tono="alerta" titulo="Falta el enlace de restablecimiento">

@@ -64,7 +64,7 @@ export const RecuperarPage: React.FC = () => {
             onChange={(e) => setEmail(e.target.value)}
             required
             autoFocus
-            placeholder="nombre@servigest.ec"
+            placeholder="nombre@odin.ec"
             helperText="El enlace vence pronto; úsalo apenas lo recibas."
           />
           <Button type="submit" size="lg" bloque disabled={cargando}>

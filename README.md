@@ -1,4 +1,4 @@
-# 🛠️ ServiGest Ecuador
+# 🛠️ ODÍN Ecuador
 
 Plataforma web para la gestión integral de solicitudes de servicio técnico y mantenimiento empresarial, con control de acceso basado en **4 roles**: `ADMIN`, `COORDINADOR`, `TECNICO` y `CLIENTE`.
 
@@ -186,11 +186,11 @@ npm run lint
 
 ## 🔑 Credenciales de Prueba
 
-Cuentas definidas en la especificación de la API (`docs/api/openapi.yaml`) para probar los 4 roles del sistema (contraseña común: **`Servigest2026`**):
+Cuentas definidas en la especificación de la API (`docs/api/openapi.yaml`) para probar los 4 roles del sistema (contraseña común: **`Odin2026`**):
 
 | Rol | Correo | Contraseña | Alcance principal |
 | :--- | :--- | :--- | :--- |
-| **`ADMIN`** | `admin@servigest.ec` | `Servigest2026` | Gestión de usuarios, configuración global y acceso operativo |
-| **`COORDINADOR`** | `coordinador@servigest.ec` | `Servigest2026` | Bandeja de solicitudes, priorización, aprobación y asignación |
-| **`TECNICO`** | `tecnico@servigest.ec` | `Servigest2026` | Atención de solicitudes asignadas y registro de avances |
-| **`CLIENTE`** | `cliente@servigest.ec` | `Servigest2026` | Creación y seguimiento de solicitudes de su empresa |
+| **`ADMIN`** | `admin@odin.ec` | `Odin2026` | Gestión de usuarios, configuración global y acceso operativo |
+| **`COORDINADOR`** | `coordinador@odin.ec` | `Odin2026` | Bandeja de solicitudes, priorización, aprobación y asignación |
+| **`TECNICO`** | `tecnico@odin.ec` | `Odin2026` | Atención de solicitudes asignadas y registro de avances |
+| **`CLIENTE`** | `cliente@odin.ec` | `Odin2026` | Creación y seguimiento de solicitudes de su empresa |

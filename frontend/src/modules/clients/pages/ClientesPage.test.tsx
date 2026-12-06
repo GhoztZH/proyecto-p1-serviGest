@@ -26,7 +26,7 @@ vi.mock('react-router-dom', async (original) => ({
 
 const demo = {
   id: 1, usuario_id: 4, identificacion: '0999999999001', razon_social: 'Empresa Demo S.A.', email: 'contacto@demo.ec',
-  telefono: '042000000', direccion: null, activo: true, cuenta_email: 'cliente@servigest.ec', total_sedes: 1, total_solicitudes: 3,
+  telefono: '042000000', direccion: null, activo: true, cuenta_email: 'cliente@odin.ec', total_sedes: 1, total_solicitudes: 3,
 };
 const sedes = [{ id: 1, cliente_id: 1, nombre: 'Matriz', direccion: 'Av. Principal 100', activo: true }];
 
@@ -44,7 +44,7 @@ describe('A7 / CO6 · Clientes y sedes', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Empresa Demo S.A.' }));
     expect(await screen.findByText('Av. Principal 100')).toBeInTheDocument();
-    expect(screen.getByText('cliente@servigest.ec')).toBeInTheDocument();
+    expect(screen.getByText('cliente@odin.ec')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '+ Agregar sede' }));
     fireEvent.change(screen.getByLabelText(/Nombre de la sede/), { target: { value: 'Norte' } });

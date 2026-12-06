@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: ServiGest Ecuador API
+  title: ODÍN Ecuador API
   version: 1.0.0
   description: |
     API REST para la gestión de solicitudes de servicios técnicos, asignación de técnicos,
@@ -39,8 +39,8 @@ info:
     en cada `UPDATE`, no por el cliente de la API. Nunca envíe `updated_at` en el cuerpo de una
     petición: se ignora si se envía y se recalcula en el servidor.
 
-    Usuarios de prueba (contraseña `Servigest2026`): admin@servigest.ec, coordinador@servigest.ec,
-    tecnico@servigest.ec, cliente@servigest.ec
+    Usuarios de prueba (contraseña `Odin2026`): admin@odin.ec, coordinador@odin.ec,
+    tecnico@odin.ec, cliente@odin.ec
 servers:
   - url: /
 security:
@@ -96,8 +96,8 @@ paths:
               type: object
               required: [email, password]
               properties:
-                email: { type: string, format: email, example: coordinador@servigest.ec }
-                password: { type: string, example: Servigest2026 }
+                email: { type: string, format: email, example: coordinador@odin.ec }
+                password: { type: string, example: Odin2026 }
       responses:
         '200':
           description: Sesión iniciada

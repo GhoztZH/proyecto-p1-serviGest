@@ -35,10 +35,7 @@
 }
 
 .marca__logo {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-accent);
+  color: var(--color-accent);
   flex-shrink: 0;
 }
 
