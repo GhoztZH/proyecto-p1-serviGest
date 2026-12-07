@@ -76,8 +76,18 @@ export class TecnicoService {
   async eliminar(id: number, ctx: Contexto): Promise<void> {
     const tecnico = await this.repo.buscarPorId(id);
     if (!tecnico) throw new NotFoundError('Técnico');
+    if (tecnico.carga_actual > 0) {
+      const n = tecnico.carga_actual;
+      throw new ConflictError(
+        `El técnico tiene ${n} solicitud${n === 1 ? '' : 'es'} activa${n === 1 ? '' : 's'}. Reasígnala${n === 1 ? '' : 's'} antes de eliminarlo`,
+        { motivo: 'CARGA_ACTIVA', activas: n },
+      );
+    }
     if (await this.repo.tieneAsignaciones(id)) {
-      throw new ConflictError('El técnico tiene asignaciones registradas; desactívelo en lugar de eliminarlo');
+      throw new ConflictError(
+        'El técnico tiene historial de solicitudes atendidas; por trazabilidad no se elimina, pero puede desactivarse',
+        { motivo: 'HISTORIAL' },
+      );
     }
     await this.uow.run(async () => {
       await this.repo.eliminar(id);

@@ -216,7 +216,7 @@ Página `Wireframes v2 · Consolidado` (claro) y `Wireframes v2 · Oscuro` (mism
 
 | Rol | Secciones |
 |---|---|
-| Administrador | SEGUIMIENTO: Reportes, Solicitudes (consulta) · ADMINISTRACIÓN: Usuarios y técnicos, Clientes y sedes, Catálogos, Parámetros, Auditoría · CUENTA: Mi perfil, Configuración |
+| Administrador | SEGUIMIENTO: Reportes, Solicitudes (consulta) · ADMINISTRACIÓN: Colaboradores, Clientes y sedes, Catálogos, Parámetros, Auditoría · CUENTA: Mi perfil, Configuración |
 | Coordinador | OPERACIÓN: Dashboard, Solicitudes, Carga del equipo · CONSULTA: Técnicos, Clientes y sedes · CUENTA: Mi perfil, Configuración |
 | Técnico | MI TRABAJO: Mi panel, Mis solicitudes · CUENTA: Mi perfil, Disponibilidad, Configuración |
 | Cliente | MIS SOLICITUDES: Mis solicitudes, Nueva solicitud · CUENTA: Mi perfil, Ayuda, Configuración |

@@ -50,7 +50,7 @@ export const MENU_POR_ROL: Record<Rol, GrupoMenu[]> = {
     {
       titulo: 'Administración',
       items: [
-        { texto: 'Usuarios y técnicos', ruta: '/users', icono: Users, tambien: ['/technicians'] },
+        { texto: 'Colaboradores', ruta: '/users', icono: Users, tambien: ['/technicians'] },
         { texto: 'Clientes y sedes', ruta: '/clients', icono: Building2 },
         { texto: 'Catálogos', ruta: '/catalogs', icono: BookOpen },
         { texto: 'Parámetros', ruta: '/parameters', icono: SlidersHorizontal },

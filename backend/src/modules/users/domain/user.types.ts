@@ -21,6 +21,9 @@ export interface UsuarioConCredenciales extends Usuario {
 
 /** Roles que se administran desde el módulo de usuarios (cuentas internas). */
 export const ROLES_INTERNOS = ['ADMIN', 'COORDINADOR'] as const;
+
+/** Personal de ODÍN que muestra el listado de colaboradores (sin clientes). */
+export const ROLES_PERSONAL = ['ADMIN', 'COORDINADOR', 'TECNICO'] as const;
 export type RolInterno = (typeof ROLES_INTERNOS)[number];
 
 export interface FiltroUsuarios {

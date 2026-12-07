@@ -30,6 +30,12 @@ interface PanelTecnicoProps {
 const ESTADOS_ACTIVOS = 'ASIGNADA,EN_PROCESO,PENDIENTE_INFO';
 
 /** Panel lateral de técnicos: detalle (A5/CO5) y formulario de alta o edición (solo ADMIN). */
+/** Motivo que devuelve la API en un 409 (CARGA_ACTIVA o HISTORIAL). */
+export function motivoConflicto(err: unknown): string | undefined {
+  const e = err as { response?: { status?: number; data?: { error?: { details?: { motivo?: string } } } } } | null;
+  return e?.response?.status === 409 ? e.response.data?.error?.details?.motivo : undefined;
+}
+
 export const PanelTecnico: React.FC<PanelTecnicoProps> = ({ estado, especialidades, alCerrar, alGuardar, alEditar }) => {
   if (estado.modo === 'vacio') {
     return (
@@ -146,6 +152,8 @@ function FormularioTecnico({
   const [error, setError] = useState<string | null>(null);
   const [campos, setCampos] = useState<Record<string, string>>({});
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  /** El técnico tiene historial: no se puede eliminar, pero sí desactivar. */
+  const [soloDesactivar, setSoloDesactivar] = useState(false);
 
   const opciones = especialidades.filter((e) => e.activo || elegidas.includes(e.id));
   const alternar = (id: number) => setElegidas((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -191,8 +199,25 @@ function FormularioTecnico({
       await tecnicoService.eliminar(tecnico.id);
       alGuardar(`Se eliminó al técnico ${tecnico.nombre}.`);
     } catch (err) {
-      setError(mensajeDeError(err, 'No se pudo eliminar el técnico'));
       setConfirmarEliminar(false);
+      setGuardando(false);
+      if (motivoConflicto(err) === 'HISTORIAL') {
+        setSoloDesactivar(true);
+        return;
+      }
+      setError(mensajeDeError(err, 'No se pudo eliminar el técnico'));
+    }
+  };
+
+  const desactivar = async () => {
+    if (!tecnico) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      await tecnicoService.actualizar(tecnico.id, { activo: false, disponible: false });
+      alGuardar(`${tecnico.nombre} quedó desactivado: conserva su historial pero ya no recibe asignaciones.`);
+    } catch (err) {
+      setError(mensajeDeError(err, 'No se pudo desactivar el técnico'));
       setGuardando(false);
     }
   };
@@ -267,11 +292,26 @@ function FormularioTecnico({
             {guardando ? 'Guardando…' : tecnico ? 'Guardar cambios' : 'Registrar técnico'}
           </Button>
         </div>
-        {tecnico &&
+        {tecnico && soloDesactivar && (
+          <Aviso tono="info" titulo={`${tecnico.nombre} tiene historial`}>
+            <div className="pila pila--sm">
+              <span>Atendió solicitudes, así que no se elimina: su historial se conserva para auditoría. Puedes desactivarlo para que deje de recibir asignaciones.</span>
+              <div className="fila">
+                <Button variant="ghost" size="sm" onClick={() => setSoloDesactivar(false)} disabled={guardando}>
+                  Dejarlo como está
+                </Button>
+                <Button size="sm" onClick={desactivar} disabled={guardando}>
+                  Desactivar técnico
+                </Button>
+              </div>
+            </div>
+          </Aviso>
+        )}
+        {tecnico && !soloDesactivar &&
           (confirmarEliminar ? (
             <Aviso tono="alerta" titulo={`¿Eliminar a ${tecnico.nombre}?`}>
               <div className="pila pila--sm">
-                <span>Solo se puede eliminar si nunca tuvo asignaciones. Si las tuvo, desactívalo.</span>
+                <span>Solo se elimina si nunca tuvo solicitudes. Si tiene historial, te ofreceremos desactivarlo.</span>
                 <div className="fila">
                   <Button variant="ghost" size="sm" onClick={() => setConfirmarEliminar(false)} disabled={guardando}>
                     No, volver

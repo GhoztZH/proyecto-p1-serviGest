@@ -240,6 +240,7 @@ paths:
       summary: Registrar solicitud
       description: |
         Roles: CLIENTE (para su propia empresa), COORDINADOR y ADMIN (deben indicar `cliente_id`).
+        Solo el CLIENTE puede enviar adjuntos al registrar (los demás roles reciben `403` si incluyen archivos).
         Se calcula `fecha_limite` = registro + horas de plazo de la prioridad. Acepta JSON o
         `multipart/form-data` con hasta 5 archivos en el campo `adjuntos` (JPG, PNG, PDF, TXT; máx. 5 MB).
       requestBody:
@@ -284,7 +285,7 @@ paths:
         - REGISTRADA/APROBADA → CANCELADA (ADMIN, COORDINADOR, CLIENTE dueño; requiere `comentario`)
         - ASIGNADA → EN_PROCESO (TECNICO asignado, ADMIN, COORDINADOR)
         - ASIGNADA/PENDIENTE_INFO → CANCELADA (ADMIN, COORDINADOR; requiere `comentario`)
-        - EN_PROCESO → PENDIENTE_INFO (requiere `comentario`)
+        - ASIGNADA/EN_PROCESO → PENDIENTE_INFO (TECNICO asignado, ADMIN, COORDINADOR; requiere `comentario`): el técnico puede pedir más detalles al cliente incluso antes de iniciar la atención
         - EN_PROCESO → RESUELTA (requiere `resolucion` ≥ 20 caracteres)
         - PENDIENTE_INFO → EN_PROCESO
         - RESUELTA → CERRADA (ADMIN, COORDINADOR, CLIENTE dueño)
@@ -409,7 +410,11 @@ paths:
   /api/solicitudes/{id}/adjuntos:
     post:
       tags: [Solicitudes]
-      summary: Subir adjuntos
+      summary: Subir adjuntos (solo CLIENTE)
+      description: |
+        Solo el CLIENTE dueño de la solicitud puede adjuntar archivos, mientras no esté CERRADA ni CANCELADA.
+        Técnico, coordinador y administrador reciben `403 PROHIBIDO` (comentan, pero no adjuntan); sí pueden descargar.
+        `acciones.puedeAdjuntar` del detalle ya refleja esta regla.
       parameters: [{ $ref: '#/components/parameters/id' }]
       requestBody:
         required: true
@@ -422,6 +427,7 @@ paths:
       responses:
         '201': { description: Adjuntos creados }
         '400': { description: Archivo no permitido o muy grande }
+        '403': { $ref: '#/components/responses/Prohibido' }
   /api/solicitudes/{id}/adjuntos/{adjuntoId}:
     get:
       tags: [Solicitudes]
@@ -614,7 +620,7 @@ paths:
         '403': { $ref: '#/components/responses/Prohibido' }
         '409': { $ref: '#/components/responses/Conflicto' }
         '422': { $ref: '#/components/responses/Validacion' }
-    delete: { tags: [Técnicos], summary: Eliminar técnico sin asignaciones (ADMIN), responses: { '204': { description: Eliminado }, '403': { $ref: '#/components/responses/Prohibido' }, '409': { $ref: '#/components/responses/Conflicto' } } }
+    delete: { tags: [Técnicos], summary: 'Eliminar técnico (ADMIN). Solo si nunca tuvo solicitudes. 409 con `details.motivo`: CARGA_ACTIVA (tiene solicitudes activas; reasignarlas) o HISTORIAL (atendió solicitudes: no se elimina, se desactiva con PUT activo=false)', responses: { '204': { description: Eliminado }, '403': { $ref: '#/components/responses/Prohibido' }, '409': { $ref: '#/components/responses/Conflicto' } } }
   /api/tecnicos/me/disponibilidad:
     patch:
       tags: [Técnicos]
@@ -677,7 +683,7 @@ paths:
       responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' }, '422': { $ref: '#/components/responses/Validacion' } }
 
   /api/usuarios:
-    get: { tags: [Usuarios], summary: Listar usuarios (ADMIN), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' } } }
+    get: { tags: [Usuarios], summary: 'Listar colaboradores: personal de ODÍN con rol ADMIN, COORDINADOR o TECNICO (ADMIN). Los clientes no aparecen: se gestionan en /clientes. Filtro `rol` acepta solo esos tres valores', responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' } } }
     post:
       tags: [Usuarios]
       summary: Crear usuario ADMIN o COORDINADOR (solo ADMIN)

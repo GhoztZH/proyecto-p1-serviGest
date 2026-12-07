@@ -15,8 +15,8 @@ const coordinador: AuthUser = { id: 2, email: 'coord@example.test', nombre: 'Coo
 
 const admin: AuthUser = { id: 1, email: 'admin@example.test', nombre: 'Admin', rol: 'ADMIN', clienteId: null, tecnicoId: null };
 
-function makeService(repoOverrides: Partial<TecnicoRepository> = {}) {
-  const repo = repoTecnicosEnMemoria(ficha, repoOverrides);
+function makeService(repoOverrides: Partial<TecnicoRepository> = {}, fichaDelTecnico = ficha) {
+  const repo = repoTecnicosEnMemoria(fichaDelTecnico, repoOverrides);
   const audit: AuditLogger = { registrar: vi.fn(async () => {}) };
   const uow: UnitOfWork = { run: vi.fn(async (work) => work()), afterCommit: vi.fn() };
   const cuentas = cuentasFalsas();
@@ -101,14 +101,43 @@ describe('tecnico service', () => {
     expect(audit.registrar).toHaveBeenCalledWith(expect.objectContaining({ accion: 'ACTUALIZAR', entidad: 'tecnicos', entidadId: 4 }));
   });
 
-  it('deletes only technicians without assignments', async () => {
-    const conAsignaciones = makeService({ tieneAsignaciones: vi.fn(async () => true) });
-    await expect(conAsignaciones.service.eliminar(4, { actor: admin })).rejects.toBeInstanceOf(ConflictError);
-    expect(conAsignaciones.repo.eliminar).not.toHaveBeenCalled();
+  describe('eliminar', () => {
+    const sinCarga = { ...fichaBase, carga_actual: 0 };
 
-    const { service, repo, cuentas } = makeService();
-    await service.eliminar(4, { actor: admin });
-    expect(repo.eliminar).toHaveBeenCalledWith(4);
-    expect(cuentas.eliminarODesactivar).toHaveBeenCalledWith(11);
+    it('elimina al técnico que nunca tuvo solicitudes (y su cuenta) y lo audita', async () => {
+      const { service, repo, cuentas, audit } = makeService({}, sinCarga);
+      await service.eliminar(4, { actor: admin });
+      expect(repo.eliminar).toHaveBeenCalledWith(4);
+      expect(cuentas.eliminarODesactivar).toHaveBeenCalledWith(11);
+      expect(audit.registrar).toHaveBeenCalledWith(expect.objectContaining({ entidad: 'tecnicos', accion: 'ELIMINAR', entidadId: 4 }));
+    });
+
+    it('con solicitudes activas responde 409 CARGA_ACTIVA indicando cuántas, y no borra nada', async () => {
+      const { service, repo } = makeService({}, { ...fichaBase, carga_actual: 3 });
+      const error = await service.eliminar(4, { actor: admin }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictError);
+      expect((error as ConflictError).message).toMatch(/3 solicitudes activas/);
+      expect((error as ConflictError).details).toMatchObject({ motivo: 'CARGA_ACTIVA', activas: 3 });
+      expect(repo.eliminar).not.toHaveBeenCalled();
+    });
+
+    it('con una sola solicitud activa usa el singular', async () => {
+      const { service } = makeService({}, { ...fichaBase, carga_actual: 1 });
+      await expect(service.eliminar(4, { actor: admin })).rejects.toThrow(/1 solicitud activa\. Reasígnala antes/);
+    });
+
+    it('sin trabajos activos pero con historial responde 409 HISTORIAL (la pantalla ofrece desactivarlo)', async () => {
+      const { service, repo, cuentas } = makeService({ tieneAsignaciones: vi.fn(async () => true) }, sinCarga);
+      const error = await service.eliminar(4, { actor: admin }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictError);
+      expect((error as ConflictError).details).toEqual({ motivo: 'HISTORIAL' });
+      expect(repo.eliminar).not.toHaveBeenCalled();
+      expect(cuentas.eliminarODesactivar).not.toHaveBeenCalled();
+    });
+
+    it('un técnico inexistente responde 404', async () => {
+      const { service } = makeService({}, sinCarga);
+      await expect(service.eliminar(999, { actor: admin })).rejects.toBeInstanceOf(NotFoundError);
+    });
   });
 });

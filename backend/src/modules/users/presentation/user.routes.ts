@@ -1,13 +1,13 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
-import { ROLES } from '../../../shared/domain/auth-user.js';
 import { authOf, booleanoQuery, clientIp, emailSchema, idParam, paginacionSchema, parse, passwordSchema, requireRoles, textoRequerido } from '../../../shared/http/http.js';
 import type { UserService } from '../application/user.service.js';
-import { ROLES_INTERNOS } from '../domain/user.types.js';
+import { ROLES_INTERNOS, ROLES_PERSONAL } from '../domain/user.types.js';
 
 const filtroUsuariosSchema = paginacionSchema.extend({
   q: z.string().trim().max(100).optional(),
-  rol: z.enum(ROLES, { error: 'Rol inválido' }).optional(),
+  // Personal de ODÍN: los clientes tienen su propio módulo (/clientes) y no aparecen aquí.
+  rol: z.enum(ROLES_PERSONAL, { error: 'Rol inválido (ADMIN, COORDINADOR o TECNICO)' }).optional(),
   activo: booleanoQuery.optional(),
 });
 

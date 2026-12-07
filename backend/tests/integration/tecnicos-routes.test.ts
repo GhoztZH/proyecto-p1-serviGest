@@ -23,8 +23,8 @@ const authenticate: RequestHandler = (req, _res, next) => {
   next();
 };
 
-function makeApp() {
-  const repo = repoTecnicosEnMemoria(ficha);
+function makeApp(fichaDelTecnico = ficha, overrides: Parameters<typeof repoTecnicosEnMemoria>[1] = {}) {
+  const repo = repoTecnicosEnMemoria(fichaDelTecnico, overrides);
   const service = new TecnicoService(repo, { registrar: vi.fn(async () => {}) }, { run: async (work) => work(), afterCommit: vi.fn() }, cuentasFalsas());
   const app = express();
   app.use(express.json());
@@ -108,6 +108,24 @@ describe('rutas del técnico', () => {
     const put = await request(app).put('/api/tecnicos/4').set('x-test-user', 'admin').send({ max_solicitudes_activas: 7 });
     expect(put.status).toBe(200);
     expect(put.body.max_solicitudes_activas).toBe(7);
+    // Con solicitudes activas (la ficha de prueba tiene 2) no se elimina: 409 con el motivo.
+    const conCarga = await request(app).delete('/api/tecnicos/4').set('x-test-user', 'admin');
+    expect(conCarga.status).toBe(409);
+    expect(conCarga.body.error.details).toMatchObject({ motivo: 'CARGA_ACTIVA', activas: 2 });
+  });
+
+  it('DELETE /api/tecnicos/:id elimina al técnico sin trabajos ni historial (204) y el coordinador no puede (403)', async () => {
+    const { app, repo } = makeApp({ ...ficha, carga_actual: 0 });
+    expect((await request(app).delete('/api/tecnicos/4').set('x-test-user', 'coordinador')).status).toBe(403);
     expect((await request(app).delete('/api/tecnicos/4').set('x-test-user', 'admin')).status).toBe(204);
+    expect(repo.eliminar).toHaveBeenCalledWith(4);
+  });
+
+  it('DELETE responde 409 HISTORIAL si ya atendió solicitudes (la pantalla ofrece desactivarlo)', async () => {
+    const { app, repo } = makeApp({ ...ficha, carga_actual: 0 }, { tieneAsignaciones: vi.fn(async () => true) });
+    const res = await request(app).delete('/api/tecnicos/4').set('x-test-user', 'admin');
+    expect(res.status).toBe(409);
+    expect(res.body.error.details).toEqual({ motivo: 'HISTORIAL' });
+    expect(repo.eliminar).not.toHaveBeenCalled();
   });
 });

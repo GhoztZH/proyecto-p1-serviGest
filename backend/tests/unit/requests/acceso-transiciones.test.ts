@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AuthUser } from '../../../src/shared/domain/auth-user.js';
 import { BusinessRuleError, ForbiddenError } from '../../../src/shared/domain/errors.js';
-import { puedeAportar, puedeVerSolicitud } from '../../../src/modules/requests/domain/rules/acceso.js';
+import { puedeAdjuntar, puedeAportar, puedeVerSolicitud } from '../../../src/modules/requests/domain/rules/acceso.js';
 import {
   transicionesPermitidas,
   validarComentarioTransicion,
@@ -61,7 +61,8 @@ describe('request access rules', () => {
     // Según el contrato, ASIGNADA → CANCELADA es solo de ADMIN/COORDINADOR: el cliente
     // ya no puede cancelar una vez que hay un técnico asignado.
     expect(transicionesPermitidas(cliente, solicitud)).toEqual([]);
-    expect(transicionesPermitidas(tecnico, solicitud)).toEqual(['EN_PROCESO']);
+    // El técnico asignado puede empezar o pedir más detalles al cliente antes de empezar.
+    expect(transicionesPermitidas(tecnico, solicitud)).toEqual(['EN_PROCESO', 'PENDIENTE_INFO']);
     expect(transicionesPermitidas(admin, solicitud)).toContain('PENDIENTE_INFO');
     expect(() => validarTransicion(cliente, solicitud, 'EN_PROCESO')).toThrow(ForbiddenError);
     expect(() => validarTransicion(admin, solicitud, 'CERRADA')).toThrow(BusinessRuleError);
@@ -92,5 +93,23 @@ describe('request access rules', () => {
     // Transiciones que no lo requieren.
     expect(() => validarComentarioTransicion('PENDIENTE_INFO', 'EN_PROCESO', undefined)).not.toThrow();
     expect(() => validarComentarioTransicion('ASIGNADA', 'EN_PROCESO', undefined)).not.toThrow();
+  });
+
+  it('el técnico asignado puede pedir más detalles estando ASIGNADA o EN_PROCESO, pero un técnico ajeno no', () => {
+    expect(() => validarTransicion(tecnico, solicitud, 'PENDIENTE_INFO')).not.toThrow();
+    expect(transicionesPermitidas(tecnico, { ...solicitud, estado: 'EN_PROCESO' })).toContain('PENDIENTE_INFO');
+    expect(transicionesPermitidas({ ...tecnico, tecnicoId: 99 }, solicitud)).toEqual([]);
+    expect(() => validarTransicion({ ...tecnico, tecnicoId: 99 }, solicitud, 'PENDIENTE_INFO')).toThrow(ForbiddenError);
+  });
+
+  it('adjuntar es solo del cliente dueño: técnico, coordinador y admin no pueden, aunque vean la solicitud', () => {
+    expect(puedeAdjuntar(cliente, solicitud)).toBe(true);
+    expect(puedeAdjuntar({ ...cliente, clienteId: 9 }, solicitud)).toBe(false);
+    expect(puedeAdjuntar(tecnico, solicitud)).toBe(false);
+    expect(puedeAdjuntar(admin, solicitud)).toBe(false);
+    expect(puedeAdjuntar({ ...admin, rol: 'COORDINADOR' }, solicitud)).toBe(false);
+    // y el cliente tampoco en un estado final
+    expect(puedeAdjuntar(cliente, { ...solicitud, estado: 'CERRADA' })).toBe(false);
+    expect(puedeAdjuntar(cliente, { ...solicitud, estado: 'CANCELADA' })).toBe(false);
   });
 });

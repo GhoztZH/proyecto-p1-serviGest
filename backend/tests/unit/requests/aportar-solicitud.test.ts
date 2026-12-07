@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { EventosSolicitud, HistorialItem, HistorialSolicitudes, ParametrosOperativos, Clock } from '../../../src/shared/application/ports.js';
 import type { UnitOfWork } from '../../../src/shared/application/unit-of-work.js';
 import type { AuthUser } from '../../../src/shared/domain/auth-user.js';
-import { BusinessRuleError } from '../../../src/shared/domain/errors.js';
+import { BusinessRuleError, ForbiddenError } from '../../../src/shared/domain/errors.js';
 import type { Adjunto, ArchivoSubido, Solicitud } from '../../../src/modules/requests/domain/entities/solicitud.js';
 import type { AlmacenAdjuntos, SolicitudRepository } from '../../../src/modules/requests/domain/interfaces/solicitud.repository.js';
 import { AdjuntarArchivosUseCase, ComentarSolicitudUseCase } from '../../../src/modules/requests/application/use-cases/aportar-solicitud.js';
@@ -148,5 +148,26 @@ describe('request contributions', () => {
     expect(failed.repo.crearAdjunto).not.toHaveBeenCalled();
     expect(failed.almacen.descartar).toHaveBeenCalledWith([archivo.nombreArchivo]);
     expect(failed.eventos.publicar).not.toHaveBeenCalled();
+  });
+
+  it('solo el cliente adjunta: técnico, coordinador y admin reciben 403 y no se guarda nada', async () => {
+    const roles: AuthUser[] = [
+      { ...cliente, id: 2, rol: 'TECNICO', clienteId: null, tecnicoId: 8 },
+      { ...cliente, id: 3, rol: 'COORDINADOR', clienteId: null },
+      { ...cliente, id: 4, rol: 'ADMIN', clienteId: null },
+    ];
+    for (const user of roles) {
+      const { deps, repo, almacen, eventos } = makeDependencies({ ...solicitud, tecnico_id: 8 });
+      await expect(new AdjuntarArchivosUseCase(deps, almacen).execute(user, solicitud.id, [archivo]), user.rol).rejects.toBeInstanceOf(ForbiddenError);
+      expect(repo.crearAdjunto).not.toHaveBeenCalled();
+      expect(eventos.publicar).not.toHaveBeenCalled();
+      // los archivos recibidos se descartan del disco
+      expect(almacen.descartar).toHaveBeenCalledWith([archivo.nombreArchivo]);
+    }
+  });
+
+  it('un cliente no adjunta a una solicitud finalizada', async () => {
+    const { deps, almacen } = makeDependencies({ ...solicitud, estado: 'CERRADA' });
+    await expect(new AdjuntarArchivosUseCase(deps, almacen).execute(cliente, solicitud.id, [archivo])).rejects.toBeInstanceOf(BusinessRuleError);
   });
 });

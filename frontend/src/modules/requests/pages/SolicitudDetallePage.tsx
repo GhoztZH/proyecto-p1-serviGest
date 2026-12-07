@@ -65,7 +65,7 @@ function TarjetaDetalle({ s, titulo, conDatos, alCambiar }: { s: SolicitudDetall
           {s.fecha_resolucion && <span className="nota">Resuelta el {formatoFechaHora(s.fecha_resolucion)}</span>}
         </div>
       )}
-      <Adjuntos solicitudId={s.id} adjuntos={s.adjuntos} puedeAdjuntar={s.acciones.puedeAdjuntar && role !== 'ADMIN'} alCambiar={alCambiar} />
+      <Adjuntos solicitudId={s.id} adjuntos={s.adjuntos} puedeAdjuntar={s.acciones.puedeAdjuntar && role === 'CLIENTE'} alCambiar={alCambiar} />
     </Tarjeta>
   );
 }

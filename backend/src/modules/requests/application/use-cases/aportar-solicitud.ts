@@ -1,13 +1,14 @@
 import type { HistorialItem } from '../../../../shared/application/ports.js';
 import type { AuthUser } from '../../../../shared/domain/auth-user.js';
-import { BadRequestError, BusinessRuleError } from '../../../../shared/domain/errors.js';
+import { BadRequestError, BusinessRuleError, ForbiddenError } from '../../../../shared/domain/errors.js';
 import type { Adjunto, ArchivoSubido } from '../../domain/entities/solicitud.js';
 import type { AlmacenAdjuntos } from '../../domain/interfaces/solicitud.repository.js';
-import { puedeAportar } from '../../domain/rules/acceso.js';
+import { puedeAdjuntar, puedeAportar } from '../../domain/rules/acceso.js';
 import { resumenEvento, type SolicitudDeps } from '../dto/solicitud.dto.js';
 import { cargarVisible } from './consultar-solicitudes.js';
 import { guardarAdjuntos } from './registrar-solicitud.js';
 
+export const SOLO_CLIENTE_ADJUNTA = 'Solo el cliente puede adjuntar archivos a su solicitud';
 const SOLICITUD_FINALIZADA = 'La solicitud está cerrada o cancelada y ya no admite cambios';
 
 /** Comentario sobre la solicitud: notas de seguimiento y respuestas a una solicitud de información. */
@@ -45,7 +46,8 @@ export class AdjuntarArchivosUseCase {
       return await uow.run(async () => {
         if (!archivos.length) throw new BadRequestError('Adjunte al menos un archivo en el campo "adjuntos"');
         const solicitud = await cargarVisible(this.deps, user, id, true);
-        if (!puedeAportar(user, solicitud)) throw new BusinessRuleError(SOLICITUD_FINALIZADA);
+        if (user.rol !== 'CLIENTE') throw new ForbiddenError(SOLO_CLIENTE_ADJUNTA);
+        if (!puedeAdjuntar(user, solicitud)) throw new BusinessRuleError(SOLICITUD_FINALIZADA);
 
         await guardarAdjuntos(this.deps, this.almacen, id, archivos, user.id);
         await eventos.publicar({ tipo: 'ADJUNTO', actorId: user.id, actorNombre: user.nombre, solicitud: resumenEvento(solicitud) });

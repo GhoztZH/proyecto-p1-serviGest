@@ -287,7 +287,7 @@ export function PanelTecnico({ solicitud: s, alCambiar }: PanelProps) {
     <Tarjeta titulo="Acciones">
       {error && <Aviso tono="error">{error}</Aviso>}
 
-      {t.includes('EN_PROCESO') && (
+      {t.includes('EN_PROCESO') && !preguntando && (
         <>
           <p className="nota">
             {s.estado === 'PENDIENTE_INFO' ? 'Cuando el cliente responda, reanuda la atención.' : 'Indica que empezaste a trabajar en la solicitud.'}
@@ -318,11 +318,11 @@ export function PanelTecnico({ solicitud: s, alCambiar }: PanelProps) {
         (preguntando ? (
           <>
             <TextAreaField
-              label="Pregunta para el cliente"
+              label="¿Qué necesitas que te aclare el cliente?"
               value={pregunta}
               onChange={(e) => setPregunta(e.target.value)}
               rows={3}
-              placeholder="¿Qué necesitas saber para continuar?"
+              placeholder="Ej.: ¿El equipo enciende? ¿Desde cuándo falla? ¿Puedes enviar una foto del error?"
               autoFocus
             />
             <div className="acciones-par">
@@ -330,13 +330,13 @@ export function PanelTecnico({ solicitud: s, alCambiar }: PanelProps) {
                 Volver
               </Button>
               <Button disabled={cargando || pregunta.trim().length < 5} onClick={() => cambiar('PENDIENTE_INFO', { comentario: pregunta.trim() })}>
-                Enviar pregunta
+                Enviar al cliente
               </Button>
             </div>
           </>
         ) : (
           <Button variant="secondary" bloque onClick={() => setPreguntando(true)}>
-            Pedir información al cliente
+            Pedir más detalles al cliente
           </Button>
         ))}
     </Tarjeta>

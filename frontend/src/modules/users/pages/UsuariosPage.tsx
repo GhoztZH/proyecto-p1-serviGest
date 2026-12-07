@@ -15,10 +15,13 @@ import { PanelUsuario, type ModoPanel } from '../components/PanelUsuario.js';
 
 const POR_PAGINA = 10;
 
+/** Roles del personal (el rol Cliente se administra en Clientes y sedes). */
+export const ROLES_PERSONAL: Rol[] = ['ADMIN', 'COORDINADOR', 'TECNICO'];
+
 /**
- * A4 / A6 · Usuarios y técnicos (Administrador).
+ * A4 / A6 · Colaboradores (Administrador): el personal de ODÍN (administradores, coordinadores y técnicos).
  * Lista de cuentas con panel lateral de alta y edición: la lista no se pierde de vista.
- * Las pestañas Técnicos y Clientes llevan a sus módulos (Integrante 2).
+ * Los clientes NO aparecen aquí: tienen su propio módulo (Clientes y sedes). La pestaña Técnicos lleva a su ficha.
  */
 export const UsuariosPage: React.FC = () => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -62,7 +65,7 @@ export const UsuariosPage: React.FC = () => {
         setError(null);
       })
       .catch((err) => {
-        if (vigente) setError(mensajeDeError(err, 'No se pudieron cargar los usuarios'));
+        if (vigente) setError(mensajeDeError(err, 'No se pudieron cargar los colaboradores'));
       })
       .finally(() => {
         if (vigente) setCargando(false);
@@ -90,22 +93,21 @@ export const UsuariosPage: React.FC = () => {
   return (
     <>
       <EncabezadoPagina
-        titulo="Usuarios y técnicos"
-        subtitulo="Cuentas de acceso y personal técnico"
+        titulo="Colaboradores"
+        subtitulo="Personal de ODÍN: administradores, coordinadores y técnicos"
         acciones={
           <Button onClick={() => { setAviso(null); setPanel({ modo: 'crear' }); }}>
-            + Nuevo usuario
+            + Nuevo colaborador
           </Button>
         }
       />
 
       <Pestanas
-        etiqueta="Tipo de cuenta"
-        activa="usuarios"
+        etiqueta="Colaboradores"
+        activa="colaboradores"
         pestanas={[
-          { valor: 'usuarios', texto: 'Usuarios', contador: cargando && !usuarios.length ? null : total },
-          { valor: 'tecnicos', texto: 'Técnicos', href: '/technicians' },
-          { valor: 'clientes', texto: 'Clientes', href: '/clients' },
+          { valor: 'colaboradores', texto: 'Colaboradores', contador: cargando && !usuarios.length ? null : total },
+          { valor: 'tecnicos', texto: 'Fichas técnicas', href: '/technicians' },
         ]}
       />
 
@@ -117,7 +119,7 @@ export const UsuariosPage: React.FC = () => {
             <div className="filtros__buscar">
               <Search aria-hidden="true" />
               <label htmlFor="buscar-usuarios" className="solo-lectores">
-                Buscar usuarios
+                Buscar colaboradores
               </label>
               <input
                 id="buscar-usuarios"
@@ -138,7 +140,7 @@ export const UsuariosPage: React.FC = () => {
               onChange={(e) => cambiarFiltro(setFiltroRol)(e.target.value as Rol | '')}
             >
               <option value="">Rol: Todos</option>
-              {(Object.keys(NOMBRE_ROL) as Rol[]).map((r) => (
+              {ROLES_PERSONAL.map((r) => (
                 <option key={r} value={r}>
                   {NOMBRE_ROL[r]}
                 </option>
@@ -175,13 +177,13 @@ export const UsuariosPage: React.FC = () => {
                 {cargando && !usuarios.length ? (
                   <tr>
                     <td colSpan={5} className="tabla__vacia">
-                      Cargando usuarios…
+                      Cargando colaboradores…
                     </td>
                   </tr>
                 ) : usuarios.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="tabla__vacia">
-                      No hay usuarios con estos filtros.
+                      No hay colaboradores con estos filtros.
                     </td>
                   </tr>
                 ) : (
@@ -220,7 +222,7 @@ export const UsuariosPage: React.FC = () => {
             totalPaginas={totalPaginas}
             mostrando={usuarios.length}
             total={total}
-            sufijo="usuarios"
+            sufijo="colaboradores"
             alCambiar={(p) => {
               setCargando(true);
               setPagina(p);

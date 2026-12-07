@@ -16,7 +16,8 @@ export class PgUserRepository implements UserRepository, CredencialesUsuario {
   constructor(private readonly db: Database) {}
 
   async listar(filtro: FiltroUsuarios): Promise<{ filas: Usuario[]; total: number }> {
-    const condiciones: string[] = [];
+    // Colaboradores = personal de ODÍN; los usuarios con rol CLIENTE se administran desde /clientes.
+    const condiciones: string[] = [`r.codigo <> 'CLIENTE'`];
     const params: unknown[] = [];
     if (filtro.q) {
       params.push(`%${filtro.q}%`);
