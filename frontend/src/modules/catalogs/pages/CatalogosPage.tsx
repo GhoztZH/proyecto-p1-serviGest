@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FilasSkeleton } from '../../../shared/components/atoms/Skeleton.js';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
@@ -68,13 +69,16 @@ export const CatalogosPage: React.FC = () => {
 
   const elegido = panel.modo === 'editar' ? panel.id : null;
   const claseFila = (id: number) => (id === elegido ? 'tabla__fila--elegida' : undefined);
-  const vacio = (columnas: number, texto: string) => (
-    <tr>
-      <td colSpan={columnas} className="tabla__vacia">
-        {cargando ? 'Cargando…' : texto}
-      </td>
-    </tr>
-  );
+  const vacio = (columnas: number, texto: string) =>
+    cargando ? (
+      <FilasSkeleton filas={4} columnas={columnas} />
+    ) : (
+      <tr>
+        <td colSpan={columnas} className="tabla__vacia">
+          {texto}
+        </td>
+      </tr>
+    );
 
   return (
     <>

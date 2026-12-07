@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { RegionCargando, SkeletonKpis, SkeletonTarjeta } from '../../../shared/components/atoms/Skeleton.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
@@ -40,7 +41,21 @@ export const ReportesPage: React.FC = () => {
   const encabezado = <EncabezadoPagina titulo="Reportes" subtitulo="Cumplimiento, carga y estado global de las solicitudes" acciones={selector} />;
 
   if (error) return <>{encabezado}<Aviso tono="error">{error}</Aviso></>;
-  if (!datos) return <>{encabezado}<p className="nota">Cargando reportes…</p></>;
+  if (!datos) {
+    return (
+      <>
+        {encabezado}
+        <RegionCargando texto="Cargando reportes…" className="pila">
+          <SkeletonKpis />
+          <SkeletonTarjeta alto={210} lineas={2} />
+          <div className="rejilla-2">
+            <SkeletonTarjeta lineas={6} />
+            <SkeletonTarjeta lineas={4} />
+          </div>
+        </RegionCargando>
+      </>
+    );
+  }
 
   const { resumen, cumplimiento, vencimientos, tiempoResolucion } = datos;
   const terminadas = cumplimiento.aTiempo + cumplimiento.fueraDePlazo;
@@ -48,7 +63,7 @@ export const ReportesPage: React.FC = () => {
   return (
     <>
       {encabezado}
-      <div className="pila" aria-busy={cargando}>
+      <div className="pila aparece" aria-busy={cargando}>
         <div className="reportes__kpis">
           <KpiTarjeta etiqueta="Solicitudes del período" cifra={resumen.total} detalle={`${resumen.abiertas} abiertas · ${resumen.canceladas} canceladas`} />
           <KpiTarjeta

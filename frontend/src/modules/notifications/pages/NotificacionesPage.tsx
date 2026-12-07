@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { RegionCargando, SkeletonLista } from '../../../shared/components/atoms/Skeleton.js';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Button } from '../../../shared/components/atoms/Button.js';
@@ -51,9 +52,15 @@ export const NotificacionesPage: React.FC = () => {
         acciones={acciones}
       />
       {error && <Aviso tono="error">{error}</Aviso>}
-      {!error && !datos && <p className="nota">Cargando notificaciones…</p>}
-      {datos && (
+      {!error && !datos && (
         <Tarjeta>
+          <RegionCargando texto="Cargando notificaciones…">
+            <SkeletonLista filas={6} />
+          </RegionCargando>
+        </Tarjeta>
+      )}
+      {datos && (
+        <Tarjeta className="aparece">
           {datos.data.length === 0 ? (
             <p className="nota">No tienes notificaciones.</p>
           ) : (

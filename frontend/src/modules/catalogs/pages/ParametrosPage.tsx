@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FilasSkeleton } from '../../../shared/components/atoms/Skeleton.js';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button } from '../../../shared/components/atoms/Button.js';
 import { Field } from '../../../shared/components/atoms/Field.js';
@@ -68,10 +69,12 @@ export const ParametrosPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {parametros.length === 0 ? (
+                  {parametros.length === 0 && cargando ? (
+                    <FilasSkeleton filas={4} columnas={4} texto="Cargando parámetros…" />
+                  ) : parametros.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="tabla__vacia">
-                        {cargando ? 'Cargando…' : 'No hay parámetros.'}
+                        No hay parámetros.
                       </td>
                     </tr>
                   ) : (

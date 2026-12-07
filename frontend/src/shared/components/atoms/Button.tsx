@@ -1,4 +1,5 @@
 import React from 'react';
+import { Spinner } from './Spinner.js';
 import { Link, type LinkProps } from 'react-router-dom';
 
 /**
@@ -27,10 +28,13 @@ export function clasesBoton({ variant = 'primary', size = 'md', bloque = false }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, EstiloBoton {
   children: React.ReactNode;
+  /** Acción en curso: muestra un spinner, deshabilita el botón y lo marca como ocupado. */
+  cargando?: boolean;
 }
 
-export const Button: React.FC<ButtonProps> = ({ variant, size, bloque, className, type = 'button', children, ...props }) => (
-  <button type={type} className={clasesBoton({ variant, size, bloque }, className)} {...props}>
+export const Button: React.FC<ButtonProps> = ({ variant, size, bloque, className, type = 'button', children, cargando = false, disabled, ...props }) => (
+  <button type={type} className={clasesBoton({ variant, size, bloque }, className)} disabled={disabled || cargando} aria-busy={cargando || undefined} {...props}>
+    {cargando && <Spinner tamano={14} etiqueta="Procesando" />}
     {children}
   </button>
 );

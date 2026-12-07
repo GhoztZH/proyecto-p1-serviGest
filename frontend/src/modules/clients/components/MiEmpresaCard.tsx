@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RegionCargando, SkeletonTexto } from '../../../shared/components/atoms/Skeleton.js';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
@@ -56,7 +57,9 @@ export const MiEmpresaCard: React.FC<MiEmpresaCardProps> = ({ clienteId }) => {
       }
     >
       {cargando ? (
-        <p className="nota">Cargando datos de la empresa…</p>
+        <RegionCargando texto="Cargando datos de la empresa…">
+          <SkeletonTexto lineas={3} />
+        </RegionCargando>
       ) : error ? (
         <Aviso tono="error">{error}</Aviso>
       ) : cliente ? (

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { RegionCargando, SkeletonLista } from '../../../shared/components/atoms/Skeleton.js';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { Button } from '../../../shared/components/atoms/Button.js';
@@ -126,7 +127,9 @@ export const Campana: React.FC = () => {
           {error ? (
             <p className="nota">No se pudieron cargar los avisos.</p>
           ) : avisos === null ? (
-            <p className="nota">Cargando…</p>
+            <RegionCargando texto="Cargando notificaciones…">
+              <SkeletonLista filas={4} />
+            </RegionCargando>
           ) : avisos.length === 0 ? (
             <p className="nota">No tienes notificaciones.</p>
           ) : (

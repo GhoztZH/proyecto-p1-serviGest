@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RegionCargando, SkeletonTexto } from '../../../shared/components/atoms/Skeleton.js';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
@@ -80,7 +81,9 @@ export const FichaTecnicaTarjeta: React.FC<{ tecnicoId: number | null }> = ({ te
   if (!tecnico) {
     return (
       <Tarjeta titulo="Perfil técnico">
-        <p className="nota">Cargando tu ficha…</p>
+        <RegionCargando texto="Cargando tu ficha…">
+          <SkeletonTexto lineas={3} />
+        </RegionCargando>
       </Tarjeta>
     );
   }

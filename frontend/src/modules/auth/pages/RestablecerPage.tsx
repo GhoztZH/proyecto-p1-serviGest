@@ -82,7 +82,7 @@ export const RestablecerPage: React.FC = () => {
           required
         />
         <RequisitosPassword password={password} confirmacion={repetida} />
-        <Button type="submit" size="lg" bloque disabled={cargando || !token || !cumple}>
+        <Button type="submit" size="lg" bloque cargando={cargando} disabled={!token || !cumple}>
           {cargando ? 'Guardando…' : 'Guardar contraseña'}
         </Button>
         <ButtonLink to="/recuperar" variant="ghost" size="lg" bloque>
