@@ -39,7 +39,7 @@ export const AccesoLayout: React.FC<AccesoLayoutProps> = ({ icono, titulo, subti
         ))}
       </ul>
 
-      <p className="acceso__pie">Universidad de Guayaquil · DAWA 2026</p>
+      <br />
     </aside>
 
     <main className="acceso__formulario">
