@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { RegionCargando, SkeletonKpis, SkeletonTarjeta } from '../../../shared/components/atoms/Skeleton.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext.js';
 import { Interruptor } from '../../../shared/components/atoms/Interruptor.js';
@@ -85,7 +86,13 @@ export const MiPanelPage: React.FC = () => {
     return (
       <>
         <EncabezadoPagina titulo={`Hola, ${primerNombre}`} />
-        <p className="nota">Cargando tu panel…</p>
+        <RegionCargando texto="Cargando tu panel…" className="pila">
+          <SkeletonKpis />
+          <div className="columnas">
+            <SkeletonTarjeta lineas={5} />
+            <SkeletonTarjeta lineas={3} />
+          </div>
+        </RegionCargando>
       </>
     );
   }

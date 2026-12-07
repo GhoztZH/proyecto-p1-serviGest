@@ -56,7 +56,7 @@ export async function buscar(rol: Rol, consulta: string): Promise<ResultadoBusqu
   if (q.length < MIN_CARACTERES) return [];
   const grupos = gruposPermitidos(rol);
   const respuestas = await Promise.allSettled(
-    grupos.map((g) => api.get<Pagina<Fila>>(ENDPOINT[g], { params: { q, limit: POR_GRUPO, page: 1 } }).then((r) => r.data.data)),
+    grupos.map((g) => api.get<Pagina<Fila>>(ENDPOINT[g], { params: { q, limit: POR_GRUPO, page: 1 }, silencioso: true }).then((r) => r.data.data)),
   );
   return respuestas.flatMap((r, i) => (r.status === 'fulfilled' ? aResultados(grupos[i]!, r.value, q) : []));
 }

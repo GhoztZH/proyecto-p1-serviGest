@@ -15,13 +15,13 @@ export interface Notificacion {
 export type PaginaNotificaciones = Pagina<Notificacion> & { noLeidas: number };
 
 export const notificacionService = {
-  listar: (page: number, soloNoLeidas: boolean, limit = 10) =>
+  listar: (page: number, soloNoLeidas: boolean, limit = 10, silencioso = false) =>
     api
-      .get<PaginaNotificaciones>('/notificaciones', { params: { page, limit, ...(soloNoLeidas ? { no_leidas: 'true' } : {}) } })
+      .get<PaginaNotificaciones>('/notificaciones', { params: { page, limit, ...(soloNoLeidas ? { no_leidas: 'true' } : {}) }, silencioso })
       .then((r) => r.data),
   marcarLeida: (id: number) => api.patch(`/notificaciones/${id}/leida`).then(() => undefined),
   marcarTodas: () => api.patch('/notificaciones/leer-todas').then(() => undefined),
 };
 
 /** Solo el contador de no leídas (campana de la barra superior): pide una página de 1 elemento. */
-export const contarNoLeidas = () => notificacionService.listar(1, false, 1).then((r) => r.noLeidas);
+export const contarNoLeidas = () => notificacionService.listar(1, false, 1, true).then((r) => r.noLeidas);

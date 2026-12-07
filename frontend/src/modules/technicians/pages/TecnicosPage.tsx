@@ -7,6 +7,7 @@ import { Interruptor } from '../../../shared/components/atoms/Interruptor.js';
 import { Progreso } from '../../../shared/components/atoms/Progreso.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
+import { FilasSkeleton, SkeletonKpis } from '../../../shared/components/atoms/Skeleton.js';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
@@ -70,6 +71,8 @@ export const TecnicosPage: React.FC = () => {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
+  /** Los indicadores llegan con una petición aparte: se reserva su espacio hasta que responde. */
+  const [resumenCargando, setResumenCargando] = useState(true);
   const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
   const [panel, setPanel] = useState<ModoPanelTecnico>({ modo: 'vacio' });
   const [aviso, setAviso] = useState<string | null>(null);
@@ -89,7 +92,8 @@ export const TecnicosPage: React.FC = () => {
     tecnicoService
       .listar({ page: 1, limit: 100 })
       .then((r) => setResumen(resumir(r.data)))
-      .catch(() => setResumen(null));
+      .catch(() => setResumen(null))
+      .finally(() => setResumenCargando(false));
   }, [version]);
 
   useEffect(() => {
@@ -164,6 +168,8 @@ export const TecnicosPage: React.FC = () => {
           ]}
         />
       )}
+
+      {!resumen && resumenCargando && <SkeletonKpis />}
 
       {resumen && (
         <div className="tecnico__kpis">
@@ -253,7 +259,7 @@ export const TecnicosPage: React.FC = () => {
             </Aviso>
           )}
 
-          <div className="tabla-contenedor">
+          <div className={cargando && tecnicos.length ? 'tabla-contenedor recargando' : 'tabla-contenedor'} aria-busy={cargando}>
             <table className="tabla">
               <thead>
                 <tr>
@@ -268,11 +274,7 @@ export const TecnicosPage: React.FC = () => {
               </thead>
               <tbody>
                 {cargando && !tecnicos.length ? (
-                  <tr>
-                    <td colSpan={5} className="tabla__vacia">
-                      Cargando técnicos…
-                    </td>
-                  </tr>
+                  <FilasSkeleton filas={6} columnas={5} texto="Cargando técnicos…" />
                 ) : tecnicos.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="tabla__vacia">
@@ -346,6 +348,7 @@ export const TecnicosPage: React.FC = () => {
           </div>
 
           <Paginacion
+            ocultar={cargando && !tecnicos.length}
             pagina={pagina}
             totalPaginas={totalPaginas}
             mostrando={tecnicos.length}

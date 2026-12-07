@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CargandoEnLinea } from '../../../shared/components/atoms/Spinner.js';
 import { Link } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
@@ -105,7 +106,7 @@ function DetalleTecnico({ tecnico, alEditar }: { tecnico: Tecnico; alEditar?: (t
           </span>
         </div>
         {error && <Aviso tono="error">{error}</Aviso>}
-        {activas === null && !error && <span className="nota">Cargando…</span>}
+        {activas === null && !error && <CargandoEnLinea texto="Cargando solicitudes activas…" />}
         {activas?.length === 0 && <span className="nota">No tiene solicitudes activas.</span>}
         {activas?.map((s) => (
           <div key={s.id} className="fila fila--entre">

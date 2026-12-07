@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RegionCargando, SkeletonTarjeta } from '../../../shared/components/atoms/Skeleton.js';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Progreso } from '../../../shared/components/atoms/Progreso.js';
@@ -30,7 +31,16 @@ export const CargaEquipoPage: React.FC = () => {
 
   const encabezado = <EncabezadoPagina titulo="Carga del equipo" subtitulo="Solicitudes activas por técnico, de mayor a menor ocupación" />;
   if (error) return <>{encabezado}<Aviso tono="error">{error}</Aviso></>;
-  if (!tecnicos) return <>{encabezado}<p className="nota">Cargando equipo…</p></>;
+  if (!tecnicos) {
+    return (
+      <>
+        {encabezado}
+        <RegionCargando texto="Cargando equipo…">
+          <SkeletonTarjeta lineas={6} />
+        </RegionCargando>
+      </>
+    );
+  }
 
   const alLimite = tecnicos.filter((t) => t.disponible && t.carga_actual >= t.max_solicitudes_activas).length;
   const conCupo = tecnicos.filter((t) => t.disponible && t.carga_actual < t.max_solicitudes_activas).length;

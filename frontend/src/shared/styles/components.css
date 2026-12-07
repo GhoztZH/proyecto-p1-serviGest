@@ -391,6 +391,16 @@ select.control {
   align-items: center;
   gap: var(--space-sm);
   flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* En pantallas angostas las acciones ocupan su propia línea y pueden pasar a varias filas (sin desbordar). */
+@media (max-width: 640px) {
+  .encabezado__acciones {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    width: 100%;
+  }
 }
 
 /* ---------- Pestañas ---------- */

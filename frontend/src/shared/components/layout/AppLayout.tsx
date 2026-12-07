@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.js';
 import { MigasProvider, useMigasActuales, type Miga } from '../../context/MigasContext.js';
 import { Sidebar } from './Sidebar.js';
+import { BarraCarga } from './BarraCarga.js';
 import { Topbar } from './Topbar.js';
 import { itemActivo } from './menu.js';
 import { rutaLoginPara } from '../../utils/rutasAcceso.js';
@@ -28,11 +29,15 @@ const Estructura: React.FC = () => {
 
   return (
     <div className="app">
+      <BarraCarga />
       <Sidebar rol={user.rol} rutaActual={pathname} nombreUsuario={user.nombre} alCerrarSesion={cerrarSesion} />
       <div className="principal">
         <Topbar migas={migas} />
         <main className="contenido">
-          <Outlet />
+          {/* Al cambiar de pestaña el contenido entra con un fundido corto: la página no "salta" al reemplazarse. */}
+          <div key={pathname} className="entrada-pagina">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

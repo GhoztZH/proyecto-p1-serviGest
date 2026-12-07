@@ -41,7 +41,7 @@ describe('servicio de búsqueda', () => {
   it('el ADMIN consulta los 4 endpoints con q recortado y el CLIENTE solo solicitudes', async () => {
     const r = await buscar('ADMIN', '  acme ');
     expect(mocks.get.mock.calls.map((c) => c[0])).toEqual(['/solicitudes', '/clientes', '/tecnicos', '/usuarios']);
-    expect(mocks.get).toHaveBeenCalledWith('/clientes', { params: { q: 'acme', limit: POR_GRUPO, page: 1 } });
+    expect(mocks.get).toHaveBeenCalledWith('/clientes', { params: { q: 'acme', limit: POR_GRUPO, page: 1 }, silencioso: true });
     expect(r.map((x) => x.grupo)).toEqual(['Solicitudes', 'Clientes', 'Técnicos', 'Usuarios']);
     mocks.get.mockClear();
     await buscar('CLIENTE', 'acme');

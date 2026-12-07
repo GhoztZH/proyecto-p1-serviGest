@@ -4,6 +4,7 @@ import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { ButtonLink } from '../../../shared/components/atoms/Button.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
+import { FilasSkeleton } from '../../../shared/components/atoms/Skeleton.js';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { useAuth } from '../../../shared/context/AuthContext.js';
@@ -136,7 +137,7 @@ export const ClientesPage: React.FC = () => {
             </Aviso>
           )}
 
-          <div className="tabla-contenedor">
+          <div className={cargando && clientes.length ? 'tabla-contenedor recargando' : 'tabla-contenedor'} aria-busy={cargando}>
             <table className="tabla">
               <thead>
                 <tr>
@@ -152,11 +153,7 @@ export const ClientesPage: React.FC = () => {
               </thead>
               <tbody>
                 {cargando && !clientes.length ? (
-                  <tr>
-                    <td colSpan={6} className="tabla__vacia">
-                      Cargando clientes…
-                    </td>
-                  </tr>
+                  <FilasSkeleton filas={6} columnas={6} texto="Cargando clientes…" />
                 ) : clientes.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="tabla__vacia">
@@ -194,6 +191,7 @@ export const ClientesPage: React.FC = () => {
           </div>
 
           <Paginacion
+            ocultar={cargando && !clientes.length}
             pagina={pagina}
             totalPaginas={totalPaginas}
             mostrando={clientes.length}

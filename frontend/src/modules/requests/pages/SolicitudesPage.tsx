@@ -8,6 +8,7 @@ import { Prioridad } from '../../../shared/components/atoms/Prioridad';
 import { Aviso } from '../../../shared/components/molecules/Aviso';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion';
+import { FilasSkeleton } from '../../../shared/components/atoms/Skeleton.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina';
 import { useBusquedaDeUrl } from '../../../shared/hooks/useBusquedaDeUrl.js';
 import { mensajeDeError } from '../../../shared/utils/errores';
@@ -356,11 +357,7 @@ export function SolicitudesPage() {
           </thead>
           <tbody>
             {cargando ? (
-              <tr>
-                <td colSpan={totalColumnas} className="tabla__vacia">
-                  Cargando solicitudes…
-                </td>
-              </tr>
+              <FilasSkeleton filas={7} columnas={totalColumnas} texto="Cargando solicitudes…" />
             ) : !pagina?.data.length ? (
               <tr>
                 <td colSpan={totalColumnas} className="tabla__vacia">

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RegionCargando, SkeletonTexto } from '../../../shared/components/atoms/Skeleton.js';
 import { Building2, MapPin } from 'lucide-react';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Button } from '../../../shared/components/atoms/Button.js';
@@ -70,7 +71,9 @@ function DetalleCliente({ id, editable, alEditar, alGuardar }: { id: number; edi
   if (!cliente) {
     return (
       <Tarjeta as="div">
-        <span className="nota">Cargando cliente…</span>
+        <RegionCargando texto="Cargando cliente…">
+          <SkeletonTexto lineas={5} />
+        </RegionCargando>
       </Tarjeta>
     );
   }

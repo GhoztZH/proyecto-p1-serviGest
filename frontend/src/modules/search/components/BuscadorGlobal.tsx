@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { CargandoEnLinea } from '../../../shared/components/atoms/Spinner.js';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useAuth } from '../../../shared/context/AuthContext.js';
@@ -114,7 +115,11 @@ export const BuscadorGlobal: React.FC = () => {
       />
       {mostrarPanel && (
         <div className="buscador-global__panel" id={listaId} role="listbox" aria-label="Resultados de la búsqueda">
-          {cargando && <p className="buscador-global__estado">Buscando…</p>}
+          {cargando && (
+            <div className="buscador-global__estado">
+              <CargandoEnLinea texto="Buscando…" />
+            </div>
+          )}
           {!cargando && resultados.length === 0 && <p className="buscador-global__estado">Sin resultados para «{consulta}»</p>}
           {Object.entries(grupos).map(([grupo, filas]) => (
             <div key={grupo} role="group" aria-label={grupo}>

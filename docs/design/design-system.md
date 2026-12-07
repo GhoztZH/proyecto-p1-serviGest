@@ -342,7 +342,11 @@ El código del frontend (`frontend/src/shared/`) implementa los componentes de F
 | Tarjeta KPI | — | — | Pendiente. Lo usará Dashboard (Integrante 4). |
 | Fila de notificación · Panel de la campana | — | — | Pendiente. Módulo `notifications` (Integrante 4). |
 | Contador de la campana | — | — | Pendiente. Requiere endpoint de pendientes. |
-| Búsqueda global | `.buscador-global` (deshabilitada) | — | Pendiente. No hay endpoint. |
+| Búsqueda global | `BuscadorGlobal` (`modules/search`) | `.buscador-global` | Implementado. Busca en solicitudes, clientes, técnicos y usuarios según el rol. |
+| Esqueleto de carga | `Skeleton`, `FilasSkeleton`, `SkeletonKpis`, `SkeletonTarjeta`, `SkeletonLista`, `SkeletonTabla`, `SkeletonDetalle` (`atoms/Skeleton.tsx`) | `.skeleton`, `.skeleton-*` | Implementado. Reserva la forma real del contenido mientras llegan los datos; un solo anuncio "Cargando…" para lectores de pantalla (`RegionCargando`). |
+| Spinner | `Spinner`, `CargandoEnLinea`, `Button cargando` | `.spinner` | Implementado. Para acciones breves (botones, búsquedas, paneles pequeños). |
+| Barra de carga | `BarraCarga` (`layout/BarraCarga.tsx`) | `.barra-carga` | Implementado. Barra superior automática mientras haya peticiones HTTP (`silencioso: true` las excluye). Aparece tras 150 ms y permanece ≥ 350 ms para no parpadear. |
+| Entrada de página | `.entrada-pagina`, `.aparece`, `.recargando` | `carga.css` | Implementado. Fundido corto al cambiar de pestaña; los datos ya visibles se atenúan (no se vacían) al recargar. Respeta `prefers-reduced-motion`. |
 
 ### 8.2 Plantillas de pantalla
 

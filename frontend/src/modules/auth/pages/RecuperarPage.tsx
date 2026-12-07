@@ -67,7 +67,7 @@ export const RecuperarPage: React.FC = () => {
             placeholder="nombre@odin.ec"
             helperText="El enlace vence pronto; úsalo apenas lo recibas."
           />
-          <Button type="submit" size="lg" bloque disabled={cargando}>
+          <Button type="submit" size="lg" bloque cargando={cargando}>
             {cargando ? 'Enviando…' : 'Enviar enlace'}
           </Button>
           <ButtonLink to="/login" variant="ghost" size="lg" bloque>

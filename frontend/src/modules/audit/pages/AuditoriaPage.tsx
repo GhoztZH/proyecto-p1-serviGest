@@ -4,6 +4,7 @@ import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Button } from '../../../shared/components/atoms/Button.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
+import { SkeletonTabla } from '../../../shared/components/atoms/Skeleton.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { mensajeDeError } from '../../../shared/utils/errores.js';
@@ -100,10 +101,10 @@ export const AuditoriaPage: React.FC = () => {
         {rangoInvalido && <Aviso tono="error">La fecha inicial no puede ser posterior a la final.</Aviso>}
         {error && <Aviso tono="error">{error}</Aviso>}
         {aviso && <Aviso tono="correcto">{aviso}</Aviso>}
-        {!error && !datos && !rangoInvalido && <p className="nota">Cargando registros…</p>}
+        {!error && !datos && !rangoInvalido && <SkeletonTabla filas={8} columnas={6} texto="Cargando registros…" />}
 
         {datos && (
-          <Tarjeta>
+          <Tarjeta className="aparece">
             <div className="tabla-contenedor">
               <table className="tabla">
                 <thead>

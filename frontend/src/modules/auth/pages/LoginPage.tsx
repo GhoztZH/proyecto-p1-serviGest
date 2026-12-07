@@ -68,7 +68,7 @@ export const LoginPage: React.FC = () => {
             ¿Olvidaste tu contraseña?
           </Link>
         </div>
-        <Button type="submit" size="lg" bloque disabled={cargando}>
+        <Button type="submit" size="lg" bloque cargando={cargando}>
           {cargando ? 'Iniciando sesión…' : 'Iniciar sesión'}
         </Button>
       </form>

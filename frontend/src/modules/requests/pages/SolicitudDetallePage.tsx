@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RegionCargando, SkeletonDetalle, SkeletonLista } from '../../../shared/components/atoms/Skeleton.js';
 import { useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../../shared/context/AuthContext';
@@ -143,7 +144,7 @@ export function SolicitudDetallePage() {
   useMigas([{ texto: listado, ruta: '/requests' }, { texto: s?.codigo ?? 'Detalle' }]);
 
   if (detalle.cargando && !s) {
-    return <p className="nota">Cargando solicitud…</p>;
+    return <SkeletonDetalle texto="Cargando solicitud…" />;
   }
 
   if (detalle.error || !s) {
@@ -167,7 +168,13 @@ export function SolicitudDetallePage() {
   const tarjetaHistorial = (
     <Tarjeta titulo={role === 'CLIENTE' ? 'Historial de la solicitud' : 'Historial'}>
       {s.acciones.puedeComentar && role !== 'ADMIN' && <CajaComentario key={clavePanel} solicitudId={s.id} alCambiar={recargar} />}
-      {historial.cargando && !historial.datos ? <p className="nota">Cargando historial…</p> : <Historial entradas={historial.datos ?? []} />}
+      {historial.cargando && !historial.datos ? (
+        <RegionCargando texto="Cargando historial…">
+          <SkeletonLista filas={3} />
+        </RegionCargando>
+      ) : (
+        <Historial entradas={historial.datos ?? []} />
+      )}
     </Tarjeta>
   );
 

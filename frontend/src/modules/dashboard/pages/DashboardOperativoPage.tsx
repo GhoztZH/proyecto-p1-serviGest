@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { RegionCargando, SkeletonKpis, SkeletonTarjeta } from '../../../shared/components/atoms/Skeleton.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { Prioridad } from '../../../shared/components/atoms/Prioridad.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
@@ -30,7 +31,21 @@ export const DashboardOperativoPage: React.FC = () => {
 
   const encabezado = <EncabezadoPagina titulo="Dashboard" subtitulo="Cola del día y estado operativo de los últimos 30 días" />;
   if (error) return <>{encabezado}<Aviso tono="error">{error}</Aviso></>;
-  if (!datos) return <>{encabezado}<p className="nota">Cargando indicadores…</p></>;
+  if (!datos) {
+    return (
+      <>
+        {encabezado}
+        <RegionCargando texto="Cargando indicadores…" className="pila">
+          <SkeletonKpis />
+          <div className="rejilla-2">
+            <SkeletonTarjeta lineas={5} />
+            <SkeletonTarjeta lineas={5} />
+          </div>
+          <SkeletonTarjeta lineas={4} />
+        </RegionCargando>
+      </>
+    );
+  }
 
   const { resumen, vencimientos, cumplimiento } = datos;
   const fila = (s: Solicitud, extra: React.ReactNode) => (

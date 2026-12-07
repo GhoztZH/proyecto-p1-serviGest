@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RegionCargando, SkeletonTarjeta } from '../../../shared/components/atoms/Skeleton.js';
 import { useAuth } from '../../../shared/context/AuthContext.js';
 import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Interruptor } from '../../../shared/components/atoms/Interruptor.js';
@@ -67,7 +68,9 @@ export const DisponibilidadPage: React.FC = () => {
     return (
       <>
         {encabezado}
-        <p className="nota">Cargando tu ficha…</p>
+        <RegionCargando texto="Cargando tu ficha…">
+          <SkeletonTarjeta lineas={3} />
+        </RegionCargando>
       </>
     );
   }

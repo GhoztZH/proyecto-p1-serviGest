@@ -7,6 +7,7 @@ import { Badge } from '../../../shared/components/atoms/Badge.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { Pestanas } from '../../../shared/components/molecules/Pestanas.js';
 import { Paginacion } from '../../../shared/components/molecules/Paginacion.js';
+import { FilasSkeleton } from '../../../shared/components/atoms/Skeleton.js';
 import { EncabezadoPagina } from '../../../shared/components/organisms/EncabezadoPagina.js';
 import { NOMBRE_ROL } from '../../../shared/utils/roles.js';
 import { useBusquedaDeUrl } from '../../../shared/hooks/useBusquedaDeUrl.js';
@@ -160,7 +161,7 @@ export const UsuariosPage: React.FC = () => {
 
           {error && <Aviso tono="error" titulo="Error al cargar">{error}</Aviso>}
 
-          <div className="tabla-contenedor">
+          <div className={cargando && usuarios.length ? 'tabla-contenedor recargando' : 'tabla-contenedor'} aria-busy={cargando}>
             <table className="tabla">
               <thead>
                 <tr>
@@ -175,11 +176,7 @@ export const UsuariosPage: React.FC = () => {
               </thead>
               <tbody>
                 {cargando && !usuarios.length ? (
-                  <tr>
-                    <td colSpan={5} className="tabla__vacia">
-                      Cargando colaboradores…
-                    </td>
-                  </tr>
+                  <FilasSkeleton filas={7} columnas={5} texto="Cargando colaboradores…" />
                 ) : usuarios.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="tabla__vacia">
@@ -218,6 +215,7 @@ export const UsuariosPage: React.FC = () => {
           </div>
 
           <Paginacion
+            ocultar={cargando && !usuarios.length}
             pagina={pagina}
             totalPaginas={totalPaginas}
             mostrando={usuarios.length}
