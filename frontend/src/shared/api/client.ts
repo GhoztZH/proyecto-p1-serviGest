@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { guardarAvisoSesion } from '../utils/avisoSesion.js';
+import { esRutaPublica, rutaLoginGuardada } from '../utils/rutasAcceso.js';
 
 /**
  * Cliente HTTP unificado para consumir la API de ODÍN.
@@ -31,10 +32,13 @@ api.interceptors.response.use(
       const habiaSesion = localStorage.getItem('token') !== null;
       const motivo = error.response?.data?.error?.message as string | undefined;
       if (habiaSesion && motivo) guardarAvisoSesion(motivo);
+      // Se lee antes de borrar la sesión: el cliente vuelve a su página de acceso, el equipo al login interno.
+      const destino = rutaLoginGuardada();
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        window.location.href = '/login';
+      // En una pantalla de acceso el 401 es un intento fallido: se queda ahí y muestra el error.
+      if (typeof window !== 'undefined' && !esRutaPublica(window.location.pathname)) {
+        window.location.href = destino;
       }
     }
     return Promise.reject(error);

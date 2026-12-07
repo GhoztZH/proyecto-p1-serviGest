@@ -4,6 +4,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.js';
 import type { Rol } from '../../types/api.js';
 import { NOMBRE_ROL } from '../../utils/roles.js';
+import { rutaLoginGuardada } from '../../utils/rutasAcceso.js';
 import { Tarjeta } from '../organisms/Tarjeta.js';
 import { ButtonLink } from '../atoms/Button.js';
 
@@ -14,7 +15,7 @@ interface RutaProtegidaProps {
 
 /**
  * Control de acceso a nivel de interfaz.
- * - Sin sesión: redirige a /login conservando la URL de origen.
+ * - Sin sesión: redirige a la pantalla de acceso del rol (cliente → /login/clientes) conservando la URL de origen.
  * - Con sesión pero rol no autorizado: muestra aviso de permisos insuficientes.
  */
 export const RutaProtegida: React.FC<RutaProtegidaProps> = ({ rolesPermitidos, children }) => {
@@ -22,7 +23,7 @@ export const RutaProtegida: React.FC<RutaProtegidaProps> = ({ rolesPermitidos, c
   const location = useLocation();
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ desde: location.pathname }} replace />;
+    return <Navigate to={rutaLoginGuardada()} state={{ desde: location.pathname }} replace />;
   }
 
   if (rolesPermitidos && !rolesPermitidos.includes(user.rol)) {

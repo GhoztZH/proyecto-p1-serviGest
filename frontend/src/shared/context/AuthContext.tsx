@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { Perfil, Rol } from '../types/api.js';
+import { recordarRol } from '../utils/rutasAcceso.js';
 
 interface AuthContextType {
   user: Perfil | null;
@@ -29,9 +30,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const roleAttr = user?.rol ? user.rol.toLowerCase() : 'admin';
     document.documentElement.setAttribute('data-role', roleAttr);
+    recordarRol(user?.rol);
   }, [user]);
 
   const login = (newToken: string, newUser: Perfil) => {
+    recordarRol(newUser.rol);
     setToken(newToken);
     setUser(newUser);
     localStorage.setItem('token', newToken);

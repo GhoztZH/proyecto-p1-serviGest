@@ -5,6 +5,7 @@ import { MigasProvider, useMigasActuales, type Miga } from '../../context/MigasC
 import { Sidebar } from './Sidebar.js';
 import { Topbar } from './Topbar.js';
 import { itemActivo } from './menu.js';
+import { rutaLoginPara } from '../../utils/rutasAcceso.js';
 
 /**
  * Plantilla de pantalla (DS · Plantillas): barra lateral + barra superior + contenido.
@@ -22,7 +23,7 @@ const Estructura: React.FC = () => {
 
   const cerrarSesion = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate(rutaLoginPara(user.rol), { replace: true });
   };
 
   return (

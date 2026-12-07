@@ -17,6 +17,7 @@ import { RequisitosPassword, requisitosPassword } from '../../../shared/componen
 import { MiEmpresaCard } from '../../clients/components/MiEmpresaCard.js';
 import { FichaTecnicaTarjeta } from '../../technicians/components/PerfilTecnicoTarjeta.js';
 import { guardarAvisoSesion } from '../../../shared/utils/avisoSesion.js';
+import { rutaLoginPara } from '../../../shared/utils/rutasAcceso.js';
 import '../auth.css';
 
 /** Qué puede hacer cada rol (A3 · CO8 · T5 · C5, tarjeta "Rol y permisos"). */
@@ -111,8 +112,9 @@ export const PerfilPage: React.FC = () => {
       await authService.cambiarPassword(actual, nueva);
       // El servidor invalida todas las sesiones abiertas con la contraseña anterior, incluida esta.
       guardarAvisoSesion('Tu contraseña se actualizó. Inicia sesión con la nueva contraseña.');
+      const destino = rutaLoginPara(user.rol);
       logout();
-      navigate('/login', { replace: true });
+      navigate(destino, { replace: true });
       return;
     } catch (err) {
       setAvisoPassword({ tono: 'error', texto: mensajeDeError(err, 'No se pudo cambiar la contraseña') });
