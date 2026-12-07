@@ -38,6 +38,8 @@
   min-height: 100vh;
   background-color: var(--color-surface);
   color: var(--color-text);
+  /* Margen lateral: respira en pantallas anchas sin pegarse a los bordes. */
+  --landing-gutter: clamp(24px, 6vw, 112px);
 }
 
 .landing__nav {
@@ -45,7 +47,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xl);
-  padding: var(--space-lg) var(--space-2xl);
+  padding: var(--space-lg) var(--landing-gutter);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
@@ -70,7 +72,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(280px, 420px);
   gap: var(--space-2xl);
   align-items: center;
-  padding: var(--space-2xl);
+  padding: var(--space-2xl) var(--landing-gutter);
   max-width: 1440px;
   margin: 0 auto;
 }
@@ -195,7 +197,7 @@
 }
 
 .landing__seccion {
-  padding: var(--space-2xl);
+  padding: var(--space-2xl) var(--landing-gutter);
   max-width: 1440px;
   margin: 0 auto;
 }
@@ -349,7 +351,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xl);
-  padding: var(--space-2xl);
+  padding: var(--space-2xl) var(--landing-gutter);
   background-color: var(--color-accent);
   color: var(--color-accent-ink);
 }
@@ -370,7 +372,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xl);
-  padding: var(--space-xl) var(--space-2xl);
+  padding: var(--space-xl) var(--landing-gutter);
   border-top: var(--border-width) solid var(--color-border);
   color: var(--color-text-muted);
 }
