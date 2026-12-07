@@ -18,3 +18,9 @@ export function erroresDeCampos(err: unknown): Record<string, string> {
   }
   return mapa;
 }
+
+/** Motivo que devuelve la API en un 409 (p. ej. CARGA_ACTIVA o HISTORIAL al eliminar). */
+export function motivoConflicto(err: unknown): string | undefined {
+  const e = err as { response?: { status?: number; data?: { error?: { details?: { motivo?: string } } } } } | null;
+  return e?.response?.status === 409 ? e.response.data?.error?.details?.motivo : undefined;
+}

@@ -58,7 +58,7 @@ function makeService(overrides: Partial<ClienteRepository> = {}) {
     eliminarSede: vi.fn(async () => {}),
     ...overrides,
   };
-  const cuentas: CuentasUsuario = { crear: vi.fn(async () => 55), actualizar: vi.fn(async () => {}), eliminarODesactivar: vi.fn(async () => {}) };
+  const cuentas: CuentasUsuario = { crear: vi.fn(async () => 55), actualizar: vi.fn(async () => {}), eliminarODesactivar: vi.fn(async () => {}), tieneActividad: vi.fn(async () => false) };
   const audit: AuditLogger = { registrar: vi.fn(async () => {}) };
   const uow: UnitOfWork = { run: vi.fn(async (work) => work()), afterCommit: vi.fn() };
   return { service: new ClienteService(repo, audit, uow, cuentas), repo, cuentas, audit, uow };

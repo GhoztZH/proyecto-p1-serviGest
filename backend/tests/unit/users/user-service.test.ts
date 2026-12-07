@@ -28,6 +28,7 @@ function makeRepository(overrides: Partial<UserRepository> = {}): UserRepository
     registrarAcceso: vi.fn(async () => {}),
     contarAdminsActivos: vi.fn(async () => 1),
     eliminarSiSinRastro: vi.fn(async () => false),
+    tieneActividad: vi.fn(async () => false),
     idsActivosPorRol: vi.fn(async () => []),
     ...overrides,
   };

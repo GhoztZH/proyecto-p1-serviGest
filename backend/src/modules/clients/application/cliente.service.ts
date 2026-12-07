@@ -94,6 +94,9 @@ export class ClienteService {
     const cliente = await this.repo.buscarPorId(id);
     if (!cliente) throw new NotFoundError('Cliente');
     if (await this.repo.tieneSolicitudes(id)) throw new ConflictError('El cliente tiene solicitudes registradas; desactívelo en lugar de eliminarlo');
+    if (cliente.usuario_id !== null && (await this.cuentas.tieneActividad(cliente.usuario_id))) {
+      throw new ConflictError('La cuenta del cliente ya tiene actividad registrada (accesos al sistema); por trazabilidad no se elimina, desactívelo en su lugar', { motivo: 'HISTORIAL' });
+    }
     await this.uow.run(async () => {
       await this.repo.eliminar(id);
       if (cliente.usuario_id !== null) await this.cuentas.eliminarODesactivar(cliente.usuario_id);

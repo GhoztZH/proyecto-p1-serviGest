@@ -65,5 +65,6 @@ export function cuentasFalsas(): CuentasUsuario {
     crear: vi.fn(async () => 50),
     actualizar: vi.fn(async () => {}),
     eliminarODesactivar: vi.fn(async () => {}),
+    tieneActividad: vi.fn(async () => false),
   };
 }

@@ -8,7 +8,7 @@ import { Interruptor } from '../../../shared/components/atoms/Interruptor.js';
 import { Aviso } from '../../../shared/components/molecules/Aviso.js';
 import { RequisitosPassword } from '../../../shared/components/molecules/RequisitosPassword.js';
 import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
-import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores.js';
+import { erroresDeCampos, mensajeDeError, motivoConflicto } from '../../../shared/utils/errores.js';
 import { PlazoBadge } from '../../requests/components/EstadoSolicitud.js';
 import { solicitudService } from '../../requests/services/solicitud.service.js';
 import type { Solicitud } from '../../requests/types/solicitud.types.js';
@@ -30,12 +30,6 @@ interface PanelTecnicoProps {
 const ESTADOS_ACTIVOS = 'ASIGNADA,EN_PROCESO,PENDIENTE_INFO';
 
 /** Panel lateral de técnicos: detalle (A5/CO5) y formulario de alta o edición (solo ADMIN). */
-/** Motivo que devuelve la API en un 409 (CARGA_ACTIVA o HISTORIAL). */
-export function motivoConflicto(err: unknown): string | undefined {
-  const e = err as { response?: { status?: number; data?: { error?: { details?: { motivo?: string } } } } } | null;
-  return e?.response?.status === 409 ? e.response.data?.error?.details?.motivo : undefined;
-}
-
 export const PanelTecnico: React.FC<PanelTecnicoProps> = ({ estado, especialidades, alCerrar, alGuardar, alEditar }) => {
   if (estado.modo === 'vacio') {
     return (
@@ -293,9 +287,9 @@ function FormularioTecnico({
           </Button>
         </div>
         {tecnico && soloDesactivar && (
-          <Aviso tono="info" titulo={`${tecnico.nombre} tiene historial`}>
+          <Aviso tono="info" titulo={`${tecnico.nombre} tiene actividad registrada`}>
             <div className="pila pila--sm">
-              <span>Atendió solicitudes, así que no se elimina: su historial se conserva para auditoría. Puedes desactivarlo para que deje de recibir asignaciones.</span>
+              <span>Tiene actividad registrada (solicitudes atendidas o accesos al sistema), así que no se elimina: su historial se conserva para auditoría. Puedes desactivarlo para que deje de recibir asignaciones.</span>
               <div className="fila">
                 <Button variant="ghost" size="sm" onClick={() => setSoloDesactivar(false)} disabled={guardando}>
                   Dejarlo como está
@@ -311,7 +305,7 @@ function FormularioTecnico({
           (confirmarEliminar ? (
             <Aviso tono="alerta" titulo={`¿Eliminar a ${tecnico.nombre}?`}>
               <div className="pila pila--sm">
-                <span>Solo se elimina si nunca tuvo solicitudes. Si tiene historial, te ofreceremos desactivarlo.</span>
+                <span>Solo se elimina si nunca tuvo solicitudes ni ingresó al sistema. Si tiene actividad, te ofreceremos desactivarlo.</span>
                 <div className="fila">
                   <Button variant="ghost" size="sm" onClick={() => setConfirmarEliminar(false)} disabled={guardando}>
                     No, volver

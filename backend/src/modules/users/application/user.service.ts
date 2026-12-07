@@ -3,7 +3,7 @@ import type { AuditLogger, CuentaNueva, CuentasUsuario, PasswordHasher } from '.
 import type { UnitOfWork } from '../../../shared/application/unit-of-work.js';
 import type { AuthUser, Rol } from '../../../shared/domain/auth-user.js';
 import { BusinessRuleError, ConflictError, NotFoundError } from '../../../shared/domain/errors.js';
-import type { RolInterno, Usuario } from '../domain/user.types.js';
+import { ROLES_INTERNOS, type RolInterno, type Usuario } from '../domain/user.types.js';
 import type { UserRepository } from '../domain/user.types.js';
 
 export interface Contexto {
@@ -51,9 +51,22 @@ export class UserService implements CuentasUsuario {
     });
   }
 
-  actualizarInterno(id: number, cambios: { nombre?: string; email?: string; activo?: boolean }, ctx: Contexto): Promise<Usuario> {
+  actualizarInterno(id: number, cambios: { nombre?: string; email?: string; activo?: boolean; rol?: RolInterno }, ctx: Contexto): Promise<Usuario> {
     return this.uow.run(async () => {
       const antes = await this.obtener(id);
+      if (cambios.rol !== undefined && cambios.rol !== antes.rol) {
+        if (id === ctx.actor.id) throw new BusinessRuleError('No puede cambiar su propio rol');
+        if (!(ROLES_INTERNOS as readonly string[]).includes(antes.rol)) {
+          throw new BusinessRuleError(
+            antes.rol === 'TECNICO'
+              ? 'El rol de un técnico no se cambia: su ficha técnica depende de él. Desactívelo y registre una cuenta nueva con el rol que corresponda'
+              : 'El rol de un cliente no se cambia desde Colaboradores',
+          );
+        }
+        if (antes.rol === 'ADMIN' && antes.activo && (await this.repo.contarAdminsActivos(id)) === 0) {
+          throw new BusinessRuleError('Debe existir al menos un administrador activo');
+        }
+      }
       if (cambios.activo === false) {
         if (id === ctx.actor.id) throw new BusinessRuleError('No puede desactivar su propia cuenta');
         if (antes.rol === 'ADMIN' && (await this.repo.contarAdminsActivos(id)) === 0) {
@@ -72,6 +85,31 @@ export class UserService implements CuentasUsuario {
         ip: ctx.ip,
       });
       return despues;
+    });
+  }
+
+  /**
+   * Elimina un colaborador que nunca dejó rastro. Si ya tiene actividad (accesos, cambios, solicitudes),
+   * responde 409 HISTORIAL: por trazabilidad no se borra, pero puede desactivarse.
+   */
+  eliminarInterno(id: number, ctx: Contexto): Promise<void> {
+    return this.uow.run(async () => {
+      const usuario = await this.obtener(id);
+      if (id === ctx.actor.id) throw new BusinessRuleError('No puede eliminar su propia cuenta');
+      if (usuario.rol === 'CLIENTE') throw new BusinessRuleError('Los clientes se eliminan desde Clientes y sedes');
+      if (usuario.rol === 'TECNICO') {
+        throw new ConflictError('Es un técnico: se elimina desde Fichas técnicas, que también gestiona su ficha', { motivo: 'TECNICO' });
+      }
+      if (usuario.rol === 'ADMIN' && usuario.activo && (await this.repo.contarAdminsActivos(id)) === 0) {
+        throw new BusinessRuleError('Debe existir al menos un administrador activo');
+      }
+      if (!(await this.repo.eliminarSiSinRastro(id))) {
+        throw new ConflictError(
+          'Tiene actividad registrada en el sistema (accesos o cambios auditados); por trazabilidad no se elimina, pero puede desactivarse',
+          { motivo: 'HISTORIAL' },
+        );
+      }
+      await this.audit.registrar({ usuarioId: ctx.actor.id, entidad: 'usuarios', entidadId: id, accion: 'ELIMINAR', antes: usuario, ip: ctx.ip });
     });
   }
 
@@ -103,11 +141,15 @@ export class UserService implements CuentasUsuario {
     });
   }
 
-  async actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean }): Promise<void> {
+  async actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean; rol?: RolInterno }): Promise<void> {
     if (cambios.email && (await this.repo.existeEmail(cambios.email, id))) {
       throw new ConflictError('Ya existe una cuenta con ese correo de acceso');
     }
     await this.repo.actualizar(id, cambios);
+  }
+
+  tieneActividad(id: number): Promise<boolean> {
+    return this.repo.tieneActividad(id);
   }
 
   async eliminarODesactivar(id: number): Promise<void> {

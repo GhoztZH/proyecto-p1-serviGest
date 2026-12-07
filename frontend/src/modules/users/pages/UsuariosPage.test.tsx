@@ -42,7 +42,7 @@ describe('user management page', () => {
     fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: 'Coordinador' } });
     fireEvent.change(screen.getByLabelText(/Correo de acceso/), { target: { value: 'coord@example.test' } });
     fireEvent.change(screen.getByLabelText(/Contraseña inicial/), { target: { value: 'StrongPass9' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear colaborador' }));
 
     await waitFor(() =>
       expect(mocks.crear).toHaveBeenCalledWith({

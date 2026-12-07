@@ -39,8 +39,8 @@ info:
     en cada `UPDATE`, no por el cliente de la API. Nunca envíe `updated_at` en el cuerpo de una
     petición: se ignora si se envía y se recalcula en el servidor.
 
-    Usuarios de prueba (contraseña `Odin2026`): admin@odin.ec, coordinador@odin.ec,
-    tecnico@odin.ec, cliente@odin.ec
+    Usuarios de prueba (contraseña `Odin2026`): admin@odin.ec, coordinador@odin.ec, tecnico@odin.ec,
+    carlos.vera@odin.ec (técnicos) y cliente@odin.ec, santalucia@odin.ec, andina@odin.ec (clientes).
 servers:
   - url: /
 security:
@@ -620,7 +620,7 @@ paths:
         '403': { $ref: '#/components/responses/Prohibido' }
         '409': { $ref: '#/components/responses/Conflicto' }
         '422': { $ref: '#/components/responses/Validacion' }
-    delete: { tags: [Técnicos], summary: 'Eliminar técnico (ADMIN). Solo si nunca tuvo solicitudes. 409 con `details.motivo`: CARGA_ACTIVA (tiene solicitudes activas; reasignarlas) o HISTORIAL (atendió solicitudes: no se elimina, se desactiva con PUT activo=false)', responses: { '204': { description: Eliminado }, '403': { $ref: '#/components/responses/Prohibido' }, '409': { $ref: '#/components/responses/Conflicto' } } }
+    delete: { tags: [Técnicos], summary: 'Eliminar técnico (ADMIN). Solo si nunca tuvo solicitudes. 409 con `details.motivo`: CARGA_ACTIVA (tiene solicitudes activas; reasignarlas) o HISTORIAL (tiene solicitudes atendidas o accesos al sistema: no se elimina, se desactiva con PUT activo=false)', responses: { '204': { description: Eliminado }, '403': { $ref: '#/components/responses/Prohibido' }, '409': { $ref: '#/components/responses/Conflicto' } } }
   /api/tecnicos/me/disponibilidad:
     patch:
       tags: [Técnicos]
@@ -686,7 +686,7 @@ paths:
     get: { tags: [Usuarios], summary: 'Listar colaboradores: personal de ODÍN con rol ADMIN, COORDINADOR o TECNICO (ADMIN). Los clientes no aparecen: se gestionan en /clientes. Filtro `rol` acepta solo esos tres valores', responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' } } }
     post:
       tags: [Usuarios]
-      summary: Crear usuario ADMIN o COORDINADOR (solo ADMIN)
+      summary: Crear usuario ADMIN o COORDINADOR (solo ADMIN). Un TECNICO se registra con POST /tecnicos (cuenta + ficha en un solo paso)
       requestBody:
         content:
           application/json:
@@ -702,7 +702,42 @@ paths:
   /api/usuarios/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
     get: { tags: [Usuarios], summary: Detalle (solo ADMIN), responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' } } }
-    put: { tags: [Usuarios], summary: 'Actualizar nombre, correo o vigencia (solo ADMIN)', responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Prohibido' } } }
+    put:
+      tags: [Usuarios]
+      summary: 'Actualizar nombre, correo, vigencia o rol (solo ADMIN)'
+      description: |
+        `rol` (opcional) solo admite ADMIN o COORDINADOR y aplica a cuentas internas (ADMIN ↔ COORDINADOR).
+        No se puede cambiar el propio rol, ni el de un TECNICO o CLIENTE (dependen de su ficha), ni degradar
+        al último administrador activo (422 REGLA_NEGOCIO). El cambio rige de inmediato y queda en la auditoría.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string }
+                email: { type: string }
+                activo: { type: boolean }
+                rol: { type: string, enum: [ADMIN, COORDINADOR] }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '422': { $ref: '#/components/responses/ReglaNegocio' }
+    delete:
+      tags: [Usuarios]
+      summary: Eliminar un colaborador sin actividad (solo ADMIN)
+      description: |
+        Solo se elimina una cuenta que nunca dejó rastro (sin accesos, cambios auditados, solicitudes, historial
+        ni adjuntos): esos registros son inalterables. Si tiene actividad responde `409` con
+        `details.motivo = HISTORIAL` y la salida es desactivarla (`PUT` con `activo=false`).
+        `409` con `details.motivo = TECNICO`: un técnico se elimina desde `DELETE /tecnicos/{id}`.
+        `422`: no se elimina la propia cuenta, a un cliente (se hace en `/clientes`) ni al último administrador activo.
+      responses:
+        '204': { description: Eliminado }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/ReglaNegocio' }
   /api/usuarios/{id}/reset-password:
     post:
       tags: [Usuarios]

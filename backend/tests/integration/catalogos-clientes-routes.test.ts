@@ -34,7 +34,7 @@ function makeApp() {
     buscarEspecialidad: vi.fn(async () => ({ id: 1, nombre: 'Redes', descripcion: null, activo: true, total_tecnicos: 0, total_categorias: 0 })),
   } as unknown as CatalogoRepository;
   const clienteRepo = { listar: vi.fn(async () => ({ filas: [], total: 0 })) } as unknown as ClienteRepository;
-  const cuentas = { crear: vi.fn(), actualizar: vi.fn(), eliminarODesactivar: vi.fn() };
+  const cuentas = { crear: vi.fn(), actualizar: vi.fn(), eliminarODesactivar: vi.fn(), tieneActividad: vi.fn(async () => false) };
   const parametroRepo = { listar: vi.fn(async () => []), buscar: vi.fn(async () => undefined), guardar: vi.fn(async () => {}) };
 
   const app = express();

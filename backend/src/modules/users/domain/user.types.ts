@@ -41,10 +41,11 @@ export interface UserRepository {
   buscarCredencialesPorId(id: number): Promise<UsuarioConCredenciales | undefined>;
   existeEmail(email: string, exceptoId?: number): Promise<boolean>;
   crear(datos: { email: string; passwordHash: string; nombre: string; rol: Rol }): Promise<number>;
-  actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean }): Promise<void>;
+  actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean; rol?: Rol }): Promise<void>;
   cambiarPassword(id: number, passwordHash: string): Promise<void>;
   registrarAcceso(id: number): Promise<void>;
   contarAdminsActivos(exceptoId?: number): Promise<number>;
   eliminarSiSinRastro(id: number): Promise<boolean>;
+  tieneActividad(id: number): Promise<boolean>;
   idsActivosPorRol(roles: Rol[]): Promise<number[]>;
 }

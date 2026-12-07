@@ -186,11 +186,18 @@ npm run lint
 
 ## 🔑 Credenciales de Prueba
 
-Cuentas definidas en la especificación de la API (`docs/api/openapi.yaml`) para probar los 4 roles del sistema (contraseña común: **`Odin2026`**):
+Cuentas que crea `npm run seed` (backend) para probar los 4 roles del sistema. **Todas usan la misma contraseña: `Odin2026`.**
 
 | Rol | Correo | Contraseña | Alcance principal |
 | :--- | :--- | :--- | :--- |
-| **`ADMIN`** | `admin@odin.ec` | `Odin2026` | Gestión de usuarios, configuración global y acceso operativo |
-| **`COORDINADOR`** | `coordinador@odin.ec` | `Odin2026` | Bandeja de solicitudes, priorización, aprobación y asignación |
-| **`TECNICO`** | `tecnico@odin.ec` | `Odin2026` | Atención de solicitudes asignadas y registro de avances |
-| **`CLIENTE`** | `cliente@odin.ec` | `Odin2026` | Creación y seguimiento de solicitudes de su empresa |
+| **`ADMIN`** | `admin@odin.ec` | `Odin2026` | Gestión de colaboradores, clientes y sedes, catálogos, parámetros, auditoría y reportes |
+| **`COORDINADOR`** | `coordinador@odin.ec` | `Odin2026` | Bandeja de solicitudes, priorización, aprobación y asignación; consulta de técnicos y clientes |
+| **`TECNICO`** | `tecnico@odin.ec` | `Odin2026` | Atención de solicitudes asignadas (Redes, Equipos de cómputo, Impresión) |
+| **`TECNICO`** | `carlos.vera@odin.ec` | `Odin2026` | Atención de solicitudes asignadas (Climatización, Electricidad) |
+| **`CLIENTE`** | `cliente@odin.ec` | `Odin2026` | **Empresa Demo S.A.** — tiene **Matriz y Sucursal Norte** (sirve para probar la elección de lugar) |
+| **`CLIENTE`** | `santalucia@odin.ec` | `Odin2026` | Clínica Santa Lucía S.A. — solo Matriz |
+| **`CLIENTE`** | `andina@odin.ec` | `Odin2026` | Comercial Andina Cía. Ltda. — solo Matriz |
+
+> El seed es idempotente: puedes ejecutarlo varias veces sin duplicar datos, y restablece estas contraseñas. También carga el catálogo base de servicios (6 especialidades y 15 categorías).
+>
+> **Reiniciar los datos de prueba:** la auditoría y el historial de solicitudes son inalterables (triggers de base de datos), por lo que las cuentas con actividad no se pueden eliminar, solo desactivar. Para volver a un estado limpio hay que vaciar las tablas (`TRUNCATE ... RESTART IDENTITY CASCADE`, que no activa esos triggers) y volver a ejecutar `npm run seed`.

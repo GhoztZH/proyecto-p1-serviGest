@@ -83,9 +83,9 @@ export class TecnicoService {
         { motivo: 'CARGA_ACTIVA', activas: n },
       );
     }
-    if (await this.repo.tieneAsignaciones(id)) {
+    if ((await this.repo.tieneAsignaciones(id)) || (await this.cuentas.tieneActividad(tecnico.usuario_id))) {
       throw new ConflictError(
-        'El técnico tiene historial de solicitudes atendidas; por trazabilidad no se elimina, pero puede desactivarse',
+        'El técnico tiene actividad registrada (solicitudes atendidas o accesos al sistema); por trazabilidad no se elimina, pero puede desactivarse',
         { motivo: 'HISTORIAL' },
       );
     }

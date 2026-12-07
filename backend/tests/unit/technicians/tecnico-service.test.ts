@@ -135,6 +135,17 @@ describe('tecnico service', () => {
       expect(cuentas.eliminarODesactivar).not.toHaveBeenCalled();
     });
 
+    it('sin solicitudes pero con accesos al sistema (la auditoría es inalterable) responde 409 HISTORIAL, no un error genérico', async () => {
+      const { service, repo, cuentas } = makeService({}, sinCarga);
+      vi.mocked(cuentas.tieneActividad).mockResolvedValue(true);
+      const error = await service.eliminar(4, { actor: admin }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictError);
+      expect((error as ConflictError).details).toEqual({ motivo: 'HISTORIAL' });
+      expect((error as ConflictError).message).toMatch(/accesos al sistema/);
+      expect(cuentas.tieneActividad).toHaveBeenCalledWith(11);
+      expect(repo.eliminar).not.toHaveBeenCalled();
+    });
+
     it('un técnico inexistente responde 404', async () => {
       const { service } = makeService({}, sinCarga);
       await expect(service.eliminar(999, { actor: admin })).rejects.toBeInstanceOf(NotFoundError);

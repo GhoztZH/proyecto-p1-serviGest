@@ -23,6 +23,8 @@ const usuarioActualizarSchema = z
     nombre: textoRequerido('El nombre', 3, 120).optional(),
     email: emailSchema.optional(),
     activo: z.boolean({ error: 'Debe ser verdadero o falso' }).optional(),
+    // Entre cuentas internas: ADMIN ↔ COORDINADOR. El técnico y el cliente no cambian de rol (dependen de su ficha).
+    rol: z.enum(ROLES_INTERNOS, { error: 'El rol debe ser ADMIN o COORDINADOR' }).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Indique al menos un campo a actualizar' });
 
@@ -62,6 +64,15 @@ export function userRoutes(service: UserService, authenticate: RequestHandler): 
     try {
       const cambios = parse(usuarioActualizarSchema, req.body);
       res.json(await service.actualizarInterno(idParam(req), cambios, { actor: authOf(req), ip: clientIp(req) }));
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  router.delete('/usuarios/:id', async (req, res, next) => {
+    try {
+      await service.eliminarInterno(idParam(req), { actor: authOf(req), ip: clientIp(req) });
+      res.status(204).end();
     } catch (e) {
       next(e);
     }

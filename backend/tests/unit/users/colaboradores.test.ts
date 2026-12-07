@@ -26,12 +26,17 @@ describe('listado de colaboradores: personal de ODÍN, sin clientes', () => {
   });
 
   function app() {
-    const service = { listar: vi.fn(async () => ({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } })) };
+    const service = {
+      listar: vi.fn(async () => ({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } })),
+      eliminarInterno: vi.fn(async () => {}),
+      actualizarInterno: vi.fn(async () => ({ id: 20 })),
+    };
     const authenticate: RequestHandler = (req, _res, next) => {
       req.auth = req.header('x-test-user') === 'coordinador' ? coordinador : admin;
       next();
     };
     const a = express();
+    a.use(express.json());
     a.use('/api', userRoutes(service as unknown as UserService, authenticate));
     a.use(errorHandler);
     return { a, service };
@@ -56,5 +61,30 @@ describe('listado de colaboradores: personal de ODÍN, sin clientes', () => {
   it('sigue siendo exclusivo del administrador (403 para el coordinador)', async () => {
     const { a } = app();
     expect((await request(a).get('/api/usuarios').set('x-test-user', 'coordinador')).status).toBe(403);
+  });
+
+  it('DELETE /usuarios/:id → 204 y delega en el servicio con el actor; id inválido → 422', async () => {
+    const { a, service } = app();
+    const res = await request(a).delete('/api/usuarios/20');
+    expect(res.status).toBe(204);
+    expect(service.eliminarInterno).toHaveBeenCalledWith(20, expect.objectContaining({ actor: expect.objectContaining({ id: 1 }) }));
+    expect((await request(a).delete('/api/usuarios/abc')).status).toBe(422);
+  });
+
+  it('DELETE /usuarios/:id es exclusivo del administrador (403 al coordinador, sin llegar al servicio)', async () => {
+    const { a, service } = app();
+    expect((await request(a).delete('/api/usuarios/20').set('x-test-user', 'coordinador')).status).toBe(403);
+    expect(service.eliminarInterno).not.toHaveBeenCalled();
+  });
+
+  it('PUT /usuarios/:id acepta cambiar entre ADMIN y COORDINADOR y rechaza TECNICO, CLIENTE o roles inventados (422)', async () => {
+    const { a, service } = app();
+    for (const rol of ['ADMIN', 'COORDINADOR']) expect((await request(a).put('/api/usuarios/20').send({ rol })).status, rol).toBe(200);
+    expect(service.actualizarInterno).toHaveBeenLastCalledWith(20, { rol: 'COORDINADOR' }, expect.anything());
+    for (const rol of ['TECNICO', 'CLIENTE', 'SUPER']) {
+      const res = await request(a).put('/api/usuarios/20').send({ rol });
+      expect(res.status, rol).toBe(422);
+      expect(res.body.error.details[0].campo).toBe('rol');
+    }
   });
 });
