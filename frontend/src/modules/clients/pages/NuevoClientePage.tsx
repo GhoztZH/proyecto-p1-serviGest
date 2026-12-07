@@ -12,12 +12,12 @@ import { useMigas } from '../../../shared/context/MigasContext.js';
 import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores.js';
 import { clienteService } from '../services/cliente.service.js';
 import type { SedeDatos } from '../types/cliente.types.js';
-import { MENSAJE_IDENTIFICACION, identificacionConFormato } from '../utils.js';
+import { MENSAJE_IDENTIFICACION, NOMBRE_MATRIZ, esMatriz, identificacionConFormato } from '../utils.js';
 import '../clients.css';
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** A8 · Nuevo cliente (Administrador): datos de la empresa, al menos una sede y cuenta de acceso opcional. */
+/** A8 · Nuevo cliente (Administrador): datos de la empresa, su matriz, sedes adicionales opcionales y cuenta de acceso opcional. */
 export const NuevoClientePage: React.FC = () => {
   const navegar = useNavigate();
   useMigas([{ texto: 'Clientes y sedes', ruta: '/clients' }, { texto: 'Nuevo cliente' }]);
@@ -26,7 +26,7 @@ export const NuevoClientePage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [telefono, setTelefono] = useState('');
   const [activo, setActivo] = useState(true);
-  const [sedes, setSedes] = useState<SedeDatos[]>([{ nombre: 'Matriz', direccion: '' }]);
+  const [sedes, setSedes] = useState<SedeDatos[]>([{ nombre: NOMBRE_MATRIZ, direccion: '' }]);
   const [conCuenta, setConCuenta] = useState(false);
   const [cuentaEmail, setCuentaEmail] = useState('');
   const [cuentaPassword, setCuentaPassword] = useState('');
@@ -37,11 +37,18 @@ export const NuevoClientePage: React.FC = () => {
   const cambiarSede = (i: number, campo: keyof SedeDatos, valor: string) =>
     setSedes((prev) => prev.map((s, j) => (j === i ? { ...s, [campo]: valor } : s)));
 
+  // Las sedes adicionales son opcionales, pero si se abre una fila debe completarse (y no puede llamarse "Matriz").
+  const adicionales = sedes.slice(1);
+  const adicionalesValidas = adicionales.every(
+    (a) => (!a.nombre.trim() && !a.direccion.trim()) || (a.nombre.trim().length >= 2 && !esMatriz(a) && a.direccion.trim().length >= 5),
+  );
+
   const checklist = [
     { texto: 'Nombre completado', cumple: razon.trim().length >= 3 },
     { texto: 'Identificación con formato válido', cumple: identificacionConFormato(identificacion) },
     { texto: 'Correo de contacto', cumple: CORREO.test(email.trim()) },
-    { texto: 'Al menos una sede con dirección', cumple: sedes.some((s) => s.nombre.trim() && s.direccion.trim().length >= 5) },
+    { texto: 'Matriz con dirección', cumple: sedes[0]!.direccion.trim().length >= 5 },
+    { texto: 'Las demás sedes, si hay, con nombre y dirección', cumple: adicionalesValidas },
   ];
   const listo = checklist.every((c) => c.cumple);
 
@@ -61,7 +68,7 @@ export const NuevoClientePage: React.FC = () => {
         razon_social: razon.trim(),
         email: email.trim(),
         telefono: telefono.trim() || undefined,
-        sedes: sedes.filter((s) => s.nombre.trim() || s.direccion.trim()).map((s) => ({ nombre: s.nombre.trim(), direccion: s.direccion.trim() })),
+        sedes: sedes.filter((s, i) => i === 0 || s.nombre.trim() || s.direccion.trim()).map((s) => ({ nombre: s.nombre.trim(), direccion: s.direccion.trim() })),
         cuenta: conCuenta ? { email: cuentaEmail.trim(), password: cuentaPassword } : undefined,
       });
       if (!activo) await clienteService.actualizar(creado.id, { activo: false });
@@ -75,7 +82,7 @@ export const NuevoClientePage: React.FC = () => {
 
   return (
     <form className="pila" onSubmit={enviar} noValidate>
-      <EncabezadoPagina titulo="Nuevo cliente" subtitulo="Registra la empresa y al menos una sede" />
+      <EncabezadoPagina titulo="Nuevo cliente" subtitulo="Registra la empresa, su matriz y, si las tiene, sus sedes" />
       {error && <Aviso tono="error">{error}</Aviso>}
 
       <div className="cliente__formulario">
@@ -116,10 +123,10 @@ export const NuevoClientePage: React.FC = () => {
           {sedes.map((s, i) => (
             <Tarjeta
               key={i}
-              titulo={`Sede ${i + 1}`}
+              titulo={i === 0 ? 'Matriz' : `Sede ${i}`}
               extra={
                 i === 0 ? (
-                  <span className="nota">Principal</span>
+                  <span className="nota">Oficina principal</span>
                 ) : (
                   <button type="button" className="enlace" onClick={() => setSedes((prev) => prev.filter((_, j) => j !== i))}>
                     Quitar
@@ -128,13 +135,18 @@ export const NuevoClientePage: React.FC = () => {
               }
             >
               <div className="pila pila--md">
-                <Field
-                  label="Nombre de la sede"
-                  value={s.nombre}
-                  onChange={(e) => cambiarSede(i, 'nombre', e.target.value)}
-                  error={campos[`sedes.${i}.nombre`]}
-                  required
-                />
+                {i === 0 ? (
+                  <Field label="Nombre" value={NOMBRE_MATRIZ} disabled helperText="Toda empresa tiene una matriz; las demás sedes se agregan abajo." />
+                ) : (
+                  <Field
+                    label="Nombre de la sede"
+                    placeholder="Ej.: Sucursal Norte"
+                    value={s.nombre}
+                    onChange={(e) => cambiarSede(i, 'nombre', e.target.value)}
+                    error={campos[`sedes.${i}.nombre`] ?? (esMatriz(s) ? 'Ese nombre está reservado para la matriz' : undefined)}
+                    required
+                  />
+                )}
                 <Field
                   label="Dirección"
                   placeholder="Calle, número y referencia"
@@ -145,7 +157,7 @@ export const NuevoClientePage: React.FC = () => {
                 />
                 {i === sedes.length - 1 && (
                   <button type="button" className="enlace fila" onClick={() => setSedes((prev) => [...prev, { nombre: '', direccion: '' }])}>
-                    <Plus aria-hidden="true" size={16} /> Agregar otra sede
+                    <Plus aria-hidden="true" size={16} /> Agregar una sede
                   </button>
                 )}
               </div>

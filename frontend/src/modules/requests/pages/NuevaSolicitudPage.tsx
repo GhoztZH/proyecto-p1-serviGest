@@ -11,6 +11,7 @@ import { Tarjeta } from '../../../shared/components/organisms/Tarjeta';
 import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores';
 import { solicitudService } from '../services/solicitud.service';
 import { leerPreferencias } from '../../settings/services/preferencias.js';
+import { separarMatrizYSedes } from '../../clients/utils.js';
 import { ArchivosElegidos, MAXIMO_ARCHIVOS, ZonaArchivos, motivoRechazo } from '../components/Adjuntos';
 import type { SolicitudNueva } from '../types/solicitud.types';
 import '../requests.css';
@@ -22,6 +23,7 @@ interface CatalogoItem {
   horas_plazo?: number;
   codigo?: string;
   orden?: number;
+  activo?: boolean;
 }
 
 interface Sede {
@@ -31,8 +33,12 @@ interface Sede {
   activo: boolean;
 }
 
+/** Dónde se atiende: la matriz del cliente o una de sus sedes. */
+type Lugar = '' | 'MATRIZ' | 'SEDE';
+
 type Formulario = {
   cliente_id: string;
+  lugar: Lugar;
   sede_id: string;
   categoria_id: string;
   prioridad_id: string;
@@ -41,7 +47,7 @@ type Formulario = {
   descripcion: string;
 };
 
-const VACIO: Formulario = { cliente_id: '', sede_id: '', categoria_id: '', prioridad_id: '', equipo_afectado: '', titulo: '', descripcion: '' };
+const VACIO: Formulario = { cliente_id: '', lugar: '', sede_id: '', categoria_id: '', prioridad_id: '', equipo_afectado: '', titulo: '', descripcion: '' };
 
 /** C2 · Nueva solicitud: formulario corto y guiado; a la derecha, cuánto tardará la atención. */
 export function NuevaSolicitudPage() {
@@ -51,6 +57,7 @@ export function NuevaSolicitudPage() {
 
   const [clientes, setClientes] = useState<CatalogoItem[]>([]);
   const [sedes, setSedes] = useState<Sede[]>([]);
+  const [sedesCargadas, setSedesCargadas] = useState(false);
   const [categorias, setCategorias] = useState<CatalogoItem[]>([]);
   const [prioridades, setPrioridades] = useState<CatalogoItem[]>([]);
 
@@ -69,32 +76,37 @@ export function NuevaSolicitudPage() {
     api.get<{ data: CatalogoItem[] }>('/catalogos/prioridades').then((r) => setPrioridades(r.data.data ?? [])).catch(() => {});
   }, [esCliente]);
 
-  // Sedes del cliente; si tiene sede predeterminada o una sola, se precarga.
+  // Sedes del cliente. El lugar (matriz o sede) se elige siempre; solo se precarga la preferencia
+  // explícita del cliente ("sede predeterminada" en Configuración), si sigue vigente.
   useEffect(() => {
     const clienteId = esCliente ? user?.clienteId : Number(f.cliente_id);
+    setSedesCargadas(false);
     if (!clienteId) return;
     api
       .get<{ data: Sede[] }>(`/clientes/${clienteId}/sedes`)
       .then((r) => {
-        const activas = (r.data.data ?? []).filter((s) => s.activo !== false);
-        setSedes(activas);
-        const prefSede = esCliente ? leerPreferencias(user?.id, 'CLIENTE').sedePredeterminada : '';
-        const preelegida =
-          prefSede && activas.some((s) => String(s.id) === prefSede)
-            ? prefSede
-            : activas.length === 1
-              ? String(activas[0]!.id)
-              : '';
-        if (preelegida) setF((prev) => (prev.sede_id ? prev : { ...prev, sede_id: preelegida }));
+        const { matriz, sedes: otras } = separarMatrizYSedes(r.data.data ?? []);
+        setSedes([...(matriz ? [matriz] : []), ...otras]);
+        const pref = esCliente ? leerPreferencias(user?.id, 'CLIENTE').sedePredeterminada : '';
+        if (pref && matriz && String(matriz.id) === pref) setF((prev) => (prev.lugar ? prev : { ...prev, lugar: 'MATRIZ' }));
+        else if (pref && otras.some((o) => String(o.id) === pref)) setF((prev) => (prev.lugar ? prev : { ...prev, lugar: 'SEDE', sede_id: pref }));
       })
-      .catch(() => setSedes([]));
+      .catch(() => setSedes([]))
+      .finally(() => setSedesCargadas(true));
   }, [f.cliente_id, esCliente, user?.clienteId, user?.id]);
+
+  const { matriz, sedes: otrasSedes } = separarMatrizYSedes(sedes);
 
   const cambiar = (campo: keyof Formulario) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const valor = e.target.value;
-    setF((prev) => ({ ...prev, [campo]: valor, ...(campo === 'cliente_id' ? { sede_id: '' } : {}) }));
+    setF((prev) => ({
+      ...prev,
+      [campo]: valor,
+      ...(campo === 'cliente_id' ? { lugar: '' as Lugar, sede_id: '' } : {}),
+      ...(campo === 'lugar' ? { sede_id: '' } : {}),
+    }));
     if (campo === 'cliente_id') setSedes([]);
-    setCampos((prev) => ({ ...prev, [campo]: '' }));
+    setCampos((prev) => ({ ...prev, [campo]: '', ...(campo === 'lugar' ? { sede_id: '' } : {}) }));
   };
 
   const agregar = (nuevos: File[]) => {
@@ -113,7 +125,10 @@ export function NuevaSolicitudPage() {
 
     const errores: Record<string, string> = {};
     if (!esCliente && !f.cliente_id) errores.cliente_id = 'Elige el cliente';
-    if (!f.sede_id) errores.sede_id = 'Elige la sede';
+    if (!f.lugar) errores.lugar = 'Elige si la atención es en la matriz o en una sede';
+    else if (f.lugar === 'SEDE' && !f.sede_id) errores.sede_id = 'Elige la sede';
+    const sedeId = f.lugar === 'MATRIZ' ? matriz?.id : Number(f.sede_id);
+    if (f.lugar && !sedeId) errores.lugar = 'No se encontró ese lugar. Recarga la página e inténtalo de nuevo';
     if (!f.categoria_id) errores.categoria_id = 'Elige la categoría';
     if (!f.prioridad_id) errores.prioridad_id = 'Elige la prioridad';
     if (f.equipo_afectado.trim().length < 2) errores.equipo_afectado = 'Indica el equipo o recurso afectado';
@@ -125,7 +140,7 @@ export function NuevaSolicitudPage() {
     setEnviando(true);
     try {
       const datos: SolicitudNueva = {
-        sede_id: Number(f.sede_id),
+        sede_id: sedeId!,
         categoria_id: Number(f.categoria_id),
         prioridad_id: Number(f.prioridad_id),
         titulo: f.titulo.trim(),
@@ -137,7 +152,9 @@ export function NuevaSolicitudPage() {
       navigate(`/requests/${sol.id}`);
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo enviar la solicitud'));
-      setCampos(erroresDeCampos(err));
+      const delServidor = erroresDeCampos(err);
+      if (delServidor.sede_id && f.lugar === 'MATRIZ') delServidor.lugar = delServidor.sede_id;
+      setCampos(delServidor);
       setEnviando(false);
     }
   };
@@ -152,6 +169,12 @@ export function NuevaSolicitudPage() {
         <Tarjeta as="div">
           {error && <Aviso tono="error" titulo="Revisa la solicitud">{error}</Aviso>}
 
+          {sedesCargadas && sedes.length === 0 && (esCliente || f.cliente_id) && (
+            <Aviso tono="alerta" titulo="Sin matriz ni sedes registradas">
+              {esCliente ? 'Tu empresa aún no tiene una matriz o sede registrada. Pide al administrador que la registre para poder crear solicitudes.' : 'Este cliente no tiene matriz ni sedes registradas. Regístralas en Clientes y sedes antes de crear la solicitud.'}
+            </Aviso>
+          )}
+
           <form className="pila" onSubmit={enviar} noValidate>
             {!esCliente && (
               <SelectField label="Cliente" value={f.cliente_id} onChange={cambiar('cliente_id')} error={campos.cliente_id} required>
@@ -165,17 +188,33 @@ export function NuevaSolicitudPage() {
             )}
 
             <div className="rejilla-2">
-              <SelectField label="Sede" value={f.sede_id} onChange={cambiar('sede_id')} error={campos.sede_id} required disabled={!sedes.length}>
-                <option value="">{sedes.length ? 'Elige la sede' : esCliente ? 'No hay sedes registradas' : 'Elige primero el cliente'}</option>
-                {sedes.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nombre}
-                  </option>
-                ))}
+              <SelectField
+                label="Lugar de atención"
+                value={f.lugar}
+                onChange={cambiar('lugar')}
+                error={campos.lugar}
+                required
+                disabled={!sedes.length}
+              >
+                <option value="">
+                  {sedes.length ? 'Elige el lugar' : !esCliente && !f.cliente_id ? 'Elige primero el cliente' : sedesCargadas ? 'Sin lugares registrados' : 'Cargando…'}
+                </option>
+                {matriz && <option value="MATRIZ">Matriz</option>}
+                {otrasSedes.length > 0 && <option value="SEDE">Sede</option>}
               </SelectField>
+              {f.lugar === 'SEDE' && (
+                <SelectField label="Sede" value={f.sede_id} onChange={cambiar('sede_id')} error={campos.sede_id} required>
+                  <option value="">Elige la sede</option>
+                  {otrasSedes.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.nombre}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
               <SelectField label="Categoría" value={f.categoria_id} onChange={cambiar('categoria_id')} error={campos.categoria_id} required>
                 <option value="">Elige la categoría</option>
-                {categorias.map((c) => (
+                {categorias.filter((c) => c.activo !== false).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nombre}
                   </option>
