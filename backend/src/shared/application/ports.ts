@@ -50,6 +50,11 @@ export interface CuentasUsuario {
   crear(cuenta: CuentaNueva): Promise<number>;
   actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean }): Promise<void>;
   eliminarODesactivar(id: number): Promise<void>;
+  /**
+   * ¿La cuenta dejó rastro (accesos, cambios auditados, solicitudes, historial, adjuntos)?
+   * Esos registros son inalterables, así que una cuenta con actividad no se elimina: se desactiva.
+   */
+  tieneActividad(id: number): Promise<boolean>;
 }
 
 /** Historial inalterable de la solicitud (tabla `historial_solicitudes`). */

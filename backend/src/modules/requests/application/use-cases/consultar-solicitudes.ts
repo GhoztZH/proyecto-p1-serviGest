@@ -5,7 +5,7 @@ import { NotFoundError } from '../../../../shared/domain/errors.js';
 import { ESTADOS_ASIGNABLES } from '../../../../shared/domain/estados.js';
 import type { AdjuntoAlmacenado, Solicitud, SolicitudVista } from '../../domain/entities/solicitud.js';
 import type { AsignacionesLectura, FiltroSolicitudes } from '../../domain/interfaces/solicitud.repository.js';
-import { alcanceDe, puedeAportar, puedeVerSolicitud } from '../../domain/rules/acceso.js';
+import { alcanceDe, puedeAdjuntar, puedeAportar, puedeVerSolicitud } from '../../domain/rules/acceso.js';
 import { transicionesPermitidas } from '../../domain/rules/transiciones.js';
 import { aVista, umbralPorVencer, type SolicitudDeps, type SolicitudDetalle } from '../dto/solicitud.dto.js';
 
@@ -71,7 +71,7 @@ export class ConsultarSolicitudesUseCase {
         puedeAsignar: esGestion(user) && ESTADOS_ASIGNABLES.includes(solicitud.estado),
         puedeReabrir: esGestion(user) && solicitud.estado === 'CERRADA',
         puedeComentar: aporta,
-        puedeAdjuntar: aporta,
+        puedeAdjuntar: puedeAdjuntar(user, solicitud),
       },
     };
   }

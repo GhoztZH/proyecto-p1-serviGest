@@ -87,6 +87,9 @@ async function seed(): Promise<void> {
       { email: 'coordinador@odin.ec', nombre: 'Coordinador Operativo', rol: 'COORDINADOR' },
       { email: 'tecnico@odin.ec', nombre: 'Técnico de Campo', rol: 'TECNICO' },
       { email: 'cliente@odin.ec', nombre: 'Cliente Empresarial', rol: 'CLIENTE' },
+      { email: 'carlos.vera@odin.ec', nombre: 'Carlos Vera', rol: 'TECNICO' },
+      { email: 'santalucia@odin.ec', nombre: 'Clínica Santa Lucía', rol: 'CLIENTE' },
+      { email: 'andina@odin.ec', nombre: 'Comercial Andina', rol: 'CLIENTE' },
     ];
 
     const idsPorEmail = new Map<string, number>();
@@ -123,6 +126,21 @@ async function seed(): Promise<void> {
       [tecnicoRes.rows[0]!.id, ESPECIALIDADES_TECNICO_PRUEBA],
     );
 
+    // 5b. Segundo técnico: Carlos Vera (climatización y electricidad)
+    await client.query(
+      `INSERT INTO tecnicos (usuario_id, cedula, telefono, disponible, max_solicitudes_activas, activo)
+       VALUES ($1, '1734920091', '0991234567', TRUE, 5, TRUE)
+       ON CONFLICT (usuario_id) DO NOTHING`,
+      [idsPorEmail.get('carlos.vera@odin.ec')!],
+    );
+    const carlosRes = await client.query<{ id: number }>('SELECT id FROM tecnicos WHERE usuario_id = $1', [idsPorEmail.get('carlos.vera@odin.ec')!]);
+    await client.query(
+      `INSERT INTO tecnico_especialidades (tecnico_id, especialidad_id)
+       SELECT $1, e.id FROM especialidades e WHERE e.nombre = ANY($2::text[])
+       ON CONFLICT DO NOTHING`,
+      [carlosRes.rows[0]!.id, ['Climatización', 'Electricidad']],
+    );
+
     // 6. Perfil cliente, su matriz y una sede adicional para cliente@odin.ec
     const clienteUserId = idsPorEmail.get('cliente@odin.ec')!;
     const clienteRes = await client.query<{ id: number }>(
@@ -140,6 +158,26 @@ async function seed(): Promise<void> {
        ON CONFLICT DO NOTHING`,
       [clienteId],
     );
+
+    // 6b. Otros dos clientes, cada uno con su matriz
+    const otrosClientes = [
+      { correo: 'santalucia@odin.ec', identificacion: '1736381458001', razon: 'Clínica Santa Lucía S.A.', contacto: 'contacto@santalucia.ec', telefono: '022345678', direccion: 'Av. 10 de Agosto N35-120, Quito' },
+      { correo: 'andina@odin.ec', identificacion: '0930469507001', razon: 'Comercial Andina Cía. Ltda.', contacto: 'contacto@andina.ec', telefono: '042876543', direccion: 'Av. Francisco de Orellana 215, Guayaquil' },
+    ];
+    for (const o of otrosClientes) {
+      const fila = await client.query<{ id: number }>(
+        `INSERT INTO clientes (usuario_id, identificacion, razon_social, email, telefono, direccion, activo)
+         VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+         ON CONFLICT (usuario_id) DO UPDATE SET activo = TRUE
+         RETURNING id`,
+        [idsPorEmail.get(o.correo)!, o.identificacion, o.razon, o.contacto, o.telefono, o.direccion],
+      );
+      await client.query(
+        `INSERT INTO sedes (cliente_id, nombre, direccion, activo) VALUES ($1, 'Matriz', $2, TRUE)
+         ON CONFLICT DO NOTHING`,
+        [fila.rows[0]!.id, o.direccion],
+      );
+    }
 
     await client.query('COMMIT');
     console.log('Seed completado correctamente. Usuarios de prueba listos (contraseña: Odin2026).');

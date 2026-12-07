@@ -148,7 +148,7 @@ export function NuevaSolicitudPage() {
         equipo_afectado: f.equipo_afectado.trim(),
         ...(!esCliente && f.cliente_id ? { cliente_id: Number(f.cliente_id) } : {}),
       };
-      const sol = await solicitudService.crear(datos, archivos);
+      const sol = await solicitudService.crear(datos, esCliente ? archivos : []);
       navigate(`/requests/${sol.id}`);
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo enviar la solicitud'));
@@ -251,11 +251,13 @@ export function NuevaSolicitudPage() {
               required
             />
 
+            {esCliente && (
             <div className="pila pila--sm">
               <span className="campo__etiqueta">Archivos adjuntos (opcional)</span>
               <ZonaArchivos alElegir={agregar} deshabilitada={enviando || archivos.length >= MAXIMO_ARCHIVOS} />
               <ArchivosElegidos archivos={archivos} alQuitar={(i) => setArchivos((prev) => prev.filter((_, j) => j !== i))} />
             </div>
+            )}
 
             <div className="fila fila--fin">
               <ButtonLink to="/requests" variant="ghost">

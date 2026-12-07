@@ -16,7 +16,8 @@ export class PgUserRepository implements UserRepository, CredencialesUsuario {
   constructor(private readonly db: Database) {}
 
   async listar(filtro: FiltroUsuarios): Promise<{ filas: Usuario[]; total: number }> {
-    const condiciones: string[] = [];
+    // Colaboradores = personal de ODÍN; los usuarios con rol CLIENTE se administran desde /clientes.
+    const condiciones: string[] = [`r.codigo <> 'CLIENTE'`];
     const params: unknown[] = [];
     if (filtro.q) {
       params.push(`%${filtro.q}%`);
@@ -68,14 +69,15 @@ export class PgUserRepository implements UserRepository, CredencialesUsuario {
     return fila!.id;
   }
 
-  async actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean }): Promise<void> {
+  async actualizar(id: number, cambios: { nombre?: string; email?: string; activo?: boolean; rol?: Rol }): Promise<void> {
     await this.db.execute(
       `UPDATE usuarios
           SET nombre = COALESCE($2, nombre),
               email  = COALESCE($3, email),
-              activo = COALESCE($4, activo)
+              activo = COALESCE($4, activo),
+              rol_id = COALESCE((SELECT id FROM roles WHERE codigo = $5), rol_id)
         WHERE id = $1`,
-      [id, cambios.nombre ?? null, cambios.email ?? null, cambios.activo ?? null],
+      [id, cambios.nombre ?? null, cambios.email ?? null, cambios.activo ?? null, cambios.rol ?? null],
     );
   }
 
@@ -95,14 +97,24 @@ export class PgUserRepository implements UserRepository, CredencialesUsuario {
     return fila?.total ?? 0;
   }
 
+  /** Actividad que deja rastro inalterable: la cuenta no puede borrarse (la auditoría y el historial no admiten cambios). */
+  private static readonly SIN_ACTIVIDAD = `
+          NOT EXISTS (SELECT 1 FROM historial_solicitudes h WHERE h.usuario_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM solicitudes s WHERE s.creado_por = u.id)
+          AND NOT EXISTS (SELECT 1 FROM asignaciones a WHERE a.asignado_por = u.id)
+          AND NOT EXISTS (SELECT 1 FROM adjuntos ad WHERE ad.subido_por = u.id)
+          AND NOT EXISTS (SELECT 1 FROM auditoria au WHERE au.usuario_id = u.id)`;
+
+  async tieneActividad(id: number): Promise<boolean> {
+    const fila = await this.db.one(`SELECT 1 FROM usuarios u WHERE u.id = $1 AND NOT (${PgUserRepository.SIN_ACTIVIDAD})`, [id]);
+    return fila !== undefined;
+  }
+
   async eliminarSiSinRastro(id: number): Promise<boolean> {
     const eliminadas = await this.db.query<{ id: number }>(
       `DELETE FROM usuarios u
         WHERE u.id = $1
-          AND NOT EXISTS (SELECT 1 FROM historial_solicitudes h WHERE h.usuario_id = u.id)
-          AND NOT EXISTS (SELECT 1 FROM solicitudes s WHERE s.creado_por = u.id)
-          AND NOT EXISTS (SELECT 1 FROM asignaciones a WHERE a.asignado_por = u.id)
-          AND NOT EXISTS (SELECT 1 FROM adjuntos ad WHERE ad.subido_por = u.id)
+          AND ${PgUserRepository.SIN_ACTIVIDAD}
           AND NOT EXISTS (SELECT 1 FROM clientes c WHERE c.usuario_id = u.id)
           AND NOT EXISTS (SELECT 1 FROM tecnicos t WHERE t.usuario_id = u.id)
         RETURNING u.id`,

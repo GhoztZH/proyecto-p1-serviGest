@@ -138,8 +138,8 @@ export const TecnicosPage: React.FC = () => {
   return (
     <>
       <EncabezadoPagina
-        titulo={esAdmin ? 'Usuarios y técnicos' : 'Técnicos'}
-        subtitulo={esAdmin ? 'Cuentas de acceso y personal técnico' : 'Consulta de especialidad, carga y disponibilidad · los edita el Administrador'}
+        titulo={esAdmin ? 'Colaboradores' : 'Técnicos'}
+        subtitulo={esAdmin ? 'Personal técnico: especialidades, carga y disponibilidad' : 'Consulta de especialidad, carga y disponibilidad · los edita el Administrador'}
         acciones={
           esAdmin && (
             <Button
@@ -156,12 +156,11 @@ export const TecnicosPage: React.FC = () => {
 
       {esAdmin && (
         <Pestanas
-          etiqueta="Tipo de cuenta"
+          etiqueta="Colaboradores"
           activa="tecnicos"
           pestanas={[
-            { valor: 'usuarios', texto: 'Usuarios', href: '/users' },
-            { valor: 'tecnicos', texto: 'Técnicos', contador: cargando && !tecnicos.length ? null : total },
-            { valor: 'clientes', texto: 'Clientes', href: '/clients' },
+            { valor: 'colaboradores', texto: 'Colaboradores', href: '/users' },
+            { valor: 'tecnicos', texto: 'Fichas técnicas', contador: cargando && !tecnicos.length ? null : total },
           ]}
         />
       )}

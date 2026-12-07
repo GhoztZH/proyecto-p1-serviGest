@@ -31,6 +31,11 @@ export function puedeAportar(user: AuthUser, s: DatosAcceso): boolean {
   return puedeVerSolicitud(user, s) && s.estado !== 'CERRADA' && s.estado !== 'CANCELADA';
 }
 
+/** Adjuntar evidencia es del cliente dueño (técnico y coordinador comentan, no adjuntan). */
+export function puedeAdjuntar(user: AuthUser, s: DatosAcceso): boolean {
+  return user.rol === 'CLIENTE' && puedeAportar(user, s);
+}
+
 /**
  * Filtro de alcance para listados e indicadores. Devuelve `null` cuando el
  * usuario no puede ver nada (cuenta de cliente o técnico sin perfil asociado).

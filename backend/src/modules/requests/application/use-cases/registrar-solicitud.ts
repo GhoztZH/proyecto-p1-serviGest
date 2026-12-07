@@ -53,6 +53,7 @@ export class RegistrarSolicitudUseCase {
     const { repo, historial, eventos, uow, clock, parametros } = this.deps;
     try {
       return await uow.run(async () => {
+        if (archivos.length && user.rol !== 'CLIENTE') throw new ForbiddenError('Solo el cliente puede adjuntar archivos a su solicitud');
         const clienteId = this.resolverCliente(user, entrada);
         await this.validarReferencias(clienteId, entrada);
 

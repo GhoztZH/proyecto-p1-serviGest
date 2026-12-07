@@ -17,7 +17,7 @@ const TRANSICIONES: Readonly<Record<Estado, readonly Estado[]>> = {
 
 /** Transiciones que puede hacer el técnico asignado. */
 const SOLO_TECNICO: Readonly<Partial<Record<Estado, readonly Estado[]>>> = {
-  ASIGNADA:    ['EN_PROCESO'],
+  ASIGNADA:    ['EN_PROCESO', 'PENDIENTE_INFO'], // puede pedir más detalles antes de empezar
   EN_PROCESO:  ['RESUELTA', 'PENDIENTE_INFO'],
   PENDIENTE_INFO: ['EN_PROCESO'],
 };
