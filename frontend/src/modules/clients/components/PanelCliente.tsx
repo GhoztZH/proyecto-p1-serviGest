@@ -9,6 +9,7 @@ import { Tarjeta } from '../../../shared/components/organisms/Tarjeta.js';
 import { erroresDeCampos, mensajeDeError } from '../../../shared/utils/errores.js';
 import { clienteService } from '../services/cliente.service.js';
 import type { ClienteCambios, ClienteConSedes, Sede } from '../types/cliente.types.js';
+import { esMatriz } from '../utils.js';
 import { MENSAJE_IDENTIFICACION, identificacionConFormato } from '../utils.js';
 
 export type ModoPanelCliente = { modo: 'vacio' } | { modo: 'ver'; id: number } | { modo: 'editar'; cliente: ClienteConSedes };
@@ -113,11 +114,11 @@ function DetalleCliente({ id, editable, alEditar, alGuardar }: { id: number; edi
       <hr className="tarjeta__divisor" />
       <div className="pila pila--sm">
         <div className="fila fila--entre">
-          <span className="titulo-tarjeta">Sedes ({cliente.sedes.length})</span>
+          <span className="titulo-tarjeta">Matriz y sedes ({cliente.sedes.length})</span>
           <span className="nota">{cliente.total_solicitudes} solicitudes en total</span>
         </div>
-        {cliente.sedes.length === 0 && <span className="nota">Este cliente aún no tiene sedes.</span>}
-        {cliente.sedes.map((s, i) =>
+        {cliente.sedes.length === 0 && <span className="nota">Este cliente aún no tiene matriz ni sedes.</span>}
+        {[...cliente.sedes].sort((a, b) => Number(esMatriz(b)) - Number(esMatriz(a))).map((s) =>
           sedeEnEdicion !== 'nueva' && sedeEnEdicion?.id === s.id ? (
             <FormularioSede key={s.id} clienteId={cliente.id} sede={s} alCerrar={() => setSedeEnEdicion(null)} alGuardar={sedeGuardada} alEliminar={alGuardar} />
           ) : (
@@ -125,7 +126,7 @@ function DetalleCliente({ id, editable, alEditar, alGuardar }: { id: number; edi
               <MapPin aria-hidden="true" />
               <div className="cliente__sede-textos">
                 <span className="persona__nombre">
-                  {s.nombre} {i === 0 && <Badge>Principal</Badge>} {!s.activo && <Badge tone="warning">Inactiva</Badge>}
+                  {s.nombre} {esMatriz(s) ? <Badge>Matriz</Badge> : <Badge tone="neutral">Sede</Badge>} {!s.activo && <Badge tone="warning">Inactiva</Badge>}
                 </span>
                 <span className="nota">{s.direccion}</span>
               </div>
