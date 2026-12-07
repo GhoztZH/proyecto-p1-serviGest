@@ -6,6 +6,7 @@ import { RutaProtegida } from './shared/components/layout/RutaProtegida.js';
 
 // Integrante 1: acceso, perfil y usuarios
 import { LoginPage } from './modules/auth/pages/LoginPage.js';
+import { LoginClientePage } from './modules/auth/pages/LoginClientePage.js';
 import { RecuperarPage } from './modules/auth/pages/RecuperarPage.js';
 import { RestablecerPage } from './modules/auth/pages/RestablecerPage.js';
 import { PerfilPage } from './modules/auth/pages/PerfilPage.js';
@@ -58,6 +59,7 @@ export function App() {
         <Routes>
           {/* Rutas públicas */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/login/clientes" element={<LoginClientePage />} />
           <Route path="/recuperar" element={<RecuperarPage />} />
           <Route path="/restablecer" element={<RestablecerPage />} />
 
