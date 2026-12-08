@@ -54,13 +54,13 @@ async function seed(): Promise<void> {
             orden = EXCLUDED.orden
     `);
 
-    // 3. Prioridades base
+    // 3. Prioridades base (SLA en horas; alineado con los wireframes de Figma)
     await client.query(`
       INSERT INTO prioridades (codigo, nombre, horas_plazo, orden) VALUES
         ('BAJA', 'Baja', 72, 1),
-        ('MEDIA', 'Media', 24, 2),
-        ('ALTA', 'Alta', 8, 3),
-        ('CRITICA', 'Crítica', 4, 4)
+        ('MEDIA', 'Media', 48, 2),
+        ('ALTA', 'Alta', 24, 3),
+        ('CRITICA', 'Crítica', 8, 4)
       ON CONFLICT (codigo) DO NOTHING
     `);
 
