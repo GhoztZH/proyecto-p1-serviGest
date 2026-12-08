@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { AuditLogger, Clock, PasswordHasher } from '../../../shared/application/ports.js';
+import type { AuditLogger, Clock, ParametrosOperativos, PasswordHasher } from '../../../shared/application/ports.js';
 import type { UnitOfWork } from '../../../shared/application/unit-of-work.js';
 import type { AuthUser } from '../../../shared/domain/auth-user.js';
 import { BusinessRuleError, NotFoundError, ValidationError } from '../../../shared/domain/errors.js';
@@ -34,7 +34,7 @@ export class ForgotPasswordUseCase {
     private readonly cuentas: CredencialesUsuario,
     private readonly sesiones: SessionRepository,
     private readonly clock: Clock,
-    private readonly horasVigencia: number,
+    private readonly parametros: ParametrosOperativos,
     private readonly exponerToken: boolean,
   ) {}
 
@@ -43,8 +43,10 @@ export class ForgotPasswordUseCase {
     const cuenta = await this.cuentas.buscarCredencialesPorEmail(email);
     if (!cuenta || !cuenta.activo) return { message };
 
+    // Parámetro operativo configurable (ver módulo parameters); 2 horas si no está definido.
+    const horasVigencia = await this.parametros.numero('HORAS_EXPIRACION_RESET', 2);
     const token = randomBytes(32).toString('hex');
-    const expiraEn = new Date(this.clock.now().getTime() + this.horasVigencia * 3_600_000);
+    const expiraEn = new Date(this.clock.now().getTime() + horasVigencia * 3_600_000);
     await this.sesiones.crearRestablecimiento(cuenta.id, sha256(token), expiraEn);
     return this.exponerToken ? { message, tokenDesarrollo: token } : { message };
   }

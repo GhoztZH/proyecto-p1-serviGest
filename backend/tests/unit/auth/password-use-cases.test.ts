@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import type { AuditLogger, Clock, PasswordHasher } from '../../../src/shared/application/ports.js';
+import type { AuditLogger, Clock, ParametrosOperativos, PasswordHasher } from '../../../src/shared/application/ports.js';
 import type { UnitOfWork } from '../../../src/shared/application/unit-of-work.js';
 import type { AuthUser } from '../../../src/shared/domain/auth-user.js';
 import { BusinessRuleError, ValidationError } from '../../../src/shared/domain/errors.js';
@@ -88,7 +88,8 @@ describe('password and profile use cases', () => {
     const sessions = makeSessions();
     const now = new Date('2025-02-01T10:00:00Z');
     const clock: Clock = { now: () => now };
-    const reset = new ForgotPasswordUseCase(accounts, sessions, clock, 2, true);
+    const parametros: ParametrosOperativos = { numero: vi.fn(async (_clave, porDefecto) => porDefecto) };
+    const reset = new ForgotPasswordUseCase(accounts, sessions, clock, parametros, true);
     const created = await reset.execute(cuenta.email);
 
     expect(created.tokenDesarrollo).toMatch(/^[a-f0-9]{64}$/);
@@ -114,6 +115,23 @@ describe('password and profile use cases', () => {
     await expect(
       new ResetPasswordUseCase(accounts, sessions, hasher, audit, makeUnitOfWork()).execute('expired-token', 'new-pass'),
     ).rejects.toBeInstanceOf(BusinessRuleError);
+  });
+
+  it('reads the reset-token lifetime from HORAS_EXPIRACION_RESET instead of a fixed value', async () => {
+    const accounts = makeAccounts();
+    const sessions = makeSessions();
+    const now = new Date('2025-02-01T10:00:00Z');
+    const clock: Clock = { now: () => now };
+    const parametros: ParametrosOperativos = { numero: vi.fn(async () => 6) };
+
+    await new ForgotPasswordUseCase(accounts, sessions, clock, parametros, true).execute(cuenta.email);
+
+    expect(parametros.numero).toHaveBeenCalledWith('HORAS_EXPIRACION_RESET', 2);
+    expect(sessions.crearRestablecimiento).toHaveBeenCalledWith(
+      cuenta.id,
+      expect.any(String),
+      new Date(now.getTime() + 6 * 60 * 60 * 1000),
+    );
   });
 
   it('updates profile details transactionally and returns the persisted profile', async () => {
