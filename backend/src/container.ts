@@ -42,11 +42,11 @@ export function createContainer(): AppContainer {
   const notifications = createNotificationsModule(db);
 
   const users = createUsersModule(db, hasher, audit);
-  const auth = createAuthModule(db, config, users.repo, hasher, audit);
+  const parameters = createParametersModule(db, audit);
+  const auth = createAuthModule(db, config, users.repo, hasher, audit, parameters.service);
   const technicians = createTechniciansModule(db, audit, users.service);
   const clients = createClientsModule(db, audit, users.service);
   const catalogs = createCatalogsModule(db, audit);
-  const parameters = createParametersModule(db, audit);
   const requests = createRequestsModule({
     db,
     historial: new PgHistorialSolicitudes(db),

@@ -46,9 +46,17 @@ export class CambiarEstadoUseCase {
       const esCierre = cambios.estado === 'CERRADA';
       const esResolucion = cambios.estado === 'RESUELTA';
 
+      // Regla 6: si la aprobación cambia la prioridad, el plazo (SLA) de la nueva prioridad
+      // rige desde la creación de la solicitud, no desde ahora (eso solo aplica en reapertura).
+      const cambiaPrioridad = cambios.prioridad_id !== undefined && cambios.prioridad_id !== actual.prioridad_id;
+      const nuevaFechaLimite = cambiaPrioridad
+        ? calcularFechaLimite(actual.created_at, (await repo.horasPlazo(cambios.prioridad_id!)) ?? actual.horas_plazo)
+        : undefined;
+
       await repo.actualizar(id, {
         estado: cambios.estado,
         ...(cambios.prioridad_id ? { prioridadId: cambios.prioridad_id } : {}),
+        ...(nuevaFechaLimite ? { fechaLimite: nuevaFechaLimite } : {}),
         ...(cambios.resolucion !== undefined ? { resolucion: cambios.resolucion } : {}),
         ...(esResolucion ? { fechaResolucion: ahora } : {}),
         ...(esCierre ? { fechaCierre: ahora } : {}),

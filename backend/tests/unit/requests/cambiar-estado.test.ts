@@ -114,6 +114,51 @@ describe('change request state use case', () => {
     expect(eventos.publicar).not.toHaveBeenCalled();
   });
 
+  it('recalculates fecha_limite from creation when priority changes at approval (regla 6)', async () => {
+    const registrada: Solicitud = { ...base, estado: 'REGISTRADA', prioridad_id: 1, horas_plazo: 24 };
+    const aprobada = { ...registrada, estado: 'APROBADA' as const, prioridad_id: 3, horas_plazo: 4 };
+    const repo: SolicitudRepository = {
+      buscar: vi.fn().mockResolvedValueOnce(registrada).mockResolvedValueOnce(aprobada),
+      listar: vi.fn(async () => ({ filas: [], total: 0 })),
+      referencias: vi.fn(async () => ({})),
+      horasPlazo: vi.fn(async (prioridadId: number) => (prioridadId === 3 ? 4 : 24)),
+      buscarDuplicadaAbierta: vi.fn(async () => undefined),
+      crear: vi.fn(async () => registrada.id),
+      actualizar: vi.fn(async () => {}),
+      listarAdjuntos: vi.fn(async () => []),
+      contarAdjuntos: vi.fn(async () => 0),
+      crearAdjunto: vi.fn(async () => {}),
+      buscarAdjunto: vi.fn(async () => undefined),
+    };
+    const historial: HistorialSolicitudes = { registrar: vi.fn(async () => {}), listar: vi.fn(async () => []) };
+    const eventos: EventosSolicitud = { publicar: vi.fn(async () => {}) };
+    const parametros: ParametrosOperativos = { numero: vi.fn(async () => 25) };
+    const clock: Clock = { now: () => now };
+    const uow: UnitOfWork = { run: vi.fn(async (work) => work()), afterCommit: vi.fn() };
+    const deps: SolicitudDeps = { repo, historial, eventos, parametros, clock, uow };
+
+    await new CambiarEstadoUseCase(deps).execute(admin, registrada.id, { estado: 'APROBADA', prioridad_id: 3 });
+
+    expect(repo.horasPlazo).toHaveBeenCalledWith(3);
+    expect(repo.actualizar).toHaveBeenCalledWith(
+      registrada.id,
+      expect.objectContaining({
+        estado: 'APROBADA',
+        prioridadId: 3,
+        fechaLimite: new Date(registrada.created_at.getTime() + 4 * 60 * 60 * 1000),
+      }),
+    );
+  });
+
+  it('does not touch fecha_limite when the priority is not changed', async () => {
+    const { deps, repo } = makeDependencies();
+
+    await new CambiarEstadoUseCase(deps).execute(admin, base.id, { estado: 'EN_PROCESO' });
+
+    expect(repo.horasPlazo).not.toHaveBeenCalled();
+    expect(repo.actualizar).toHaveBeenCalledWith(base.id, { estado: 'EN_PROCESO' });
+  });
+
   it('accepts the current version and also requests without version', async () => {
     const conVersion = makeDependencies();
     await expect(

@@ -19,6 +19,7 @@ export interface DefinicionParametro {
 export const PARAMETROS_CONOCIDOS: readonly DefinicionParametro[] = [
   { clave: 'UMBRAL_POR_VENCER_PCT', descripcion: 'Plazo restante (%) para marcar "por vencer"', porDefecto: 25, minimo: 1, maximo: 99 },
   { clave: 'MAX_ADJUNTOS_POR_SOLICITUD', descripcion: 'Máximo de adjuntos por solicitud', porDefecto: 5, minimo: 1, maximo: 20 },
+  { clave: 'HORAS_EXPIRACION_RESET', descripcion: 'Vigencia (horas) del token de restablecimiento de contraseña', porDefecto: 2, minimo: 1, maximo: 72 },
 ];
 
 export function definicionDe(clave: string): DefinicionParametro | undefined {

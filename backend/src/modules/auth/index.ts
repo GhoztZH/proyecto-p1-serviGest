@@ -1,5 +1,5 @@
 import type { RequestHandler, Router } from 'express';
-import { systemClock, type AuditLogger, type PasswordHasher } from '../../shared/application/ports.js';
+import { systemClock, type AuditLogger, type ParametrosOperativos, type PasswordHasher } from '../../shared/application/ports.js';
 import type { AppConfig } from '../../shared/config/env.js';
 import type { Database } from '../../shared/db/database.js';
 import {
@@ -25,6 +25,7 @@ export function createAuthModule(
   cuentas: CredencialesUsuario,
   hasher: PasswordHasher,
   audit: AuditLogger,
+  parametros: ParametrosOperativos,
 ): AuthModule {
   const sesiones = new PgSessionRepository(db);
   const tokens = new JwtTokenService(config.jwtSecret, 60); // 60 min vigencia por defecto
@@ -35,7 +36,7 @@ export function createAuthModule(
     login: new LoginUseCase(cuentas, hasher, tokens, audit),
     logout: new LogoutUseCase(sesiones, audit),
     changePassword: new ChangePasswordUseCase(cuentas, hasher, audit, db),
-    forgotPassword: new ForgotPasswordUseCase(cuentas, sesiones, systemClock, 2, config.nodeEnv !== 'production'),
+    forgotPassword: new ForgotPasswordUseCase(cuentas, sesiones, systemClock, parametros, config.nodeEnv !== 'production'),
     resetPassword: new ResetPasswordUseCase(cuentas, sesiones, hasher, audit, db),
     updateProfile: new UpdateProfileUseCase(cuentas, audit, db),
   };
