@@ -1,4 +1,6 @@
-# 🛠️ ODÍN Ecuador
+# 🛠️ ServiGest Ecuador
+
+> Marca visual del producto: **ODÍN**. Demo desplegada: **https://servigest-web.onrender.com** (ver la sección «Despliegue (demo)»).
 
 Plataforma web para la gestión integral de solicitudes de servicio técnico y mantenimiento empresarial, con control de acceso basado en **4 roles**: `ADMIN`, `COORDINADOR`, `TECNICO` y `CLIENTE`.
 
@@ -65,12 +67,12 @@ proyecto-p1-serviGest/
 | **`auth`** | Implementado | Login JWT (`POST /api/auth/login`), perfil de usuario, cambio y recuperación/restablecimiento de contraseña, middleware `authenticate`. |
 | **`users`** | Implementado | CRUD de usuarios internos (`ADMIN` y `COORDINADOR`), gestión exclusiva del rol `ADMIN`. |
 | **`requests`** *(Core)* | Implementado | Ciclo de vida de solicitudes: creación, listado con filtros, aprobación/priorización, asignación a técnicos, cambio de estado, historial, comentarios y evidencias adjuntas. |
-| **`clients`** | En progreso / Planificado | Gestión de empresas clientes y sus sedes físicas (CRUD para `ADMIN`, consulta para `COORDINADOR`). |
-| **`technicians`** | En progreso / Planificado | Ficha de técnicos, especialidades, carga activa y disponibilidad. |
-| **`catalogs`** | En progreso / Planificado | Catálogos de especialidades, categorías de averías, prioridades con SLA y parámetros operativos. |
-| **`dashboard`** | En progreso / Planificado | KPIs de cumplimiento de SLA, carga por técnico y gráficos por rol. |
-| **`notifications`** | En progreso / Planificado | Notificaciones de eventos en solicitudes. |
-| **`audit`** | En progreso / Planificado | Registro inalterable de acciones y eventos del sistema (`ADMIN`). |
+| **`clients`** | Implementado | Gestión de empresas clientes y sus sedes físicas (CRUD para `ADMIN`, consulta para `COORDINADOR`). |
+| **`technicians`** | Implementado | Ficha de técnicos, especialidades, carga activa y disponibilidad. |
+| **`catalogs`** | Implementado | Catálogos de especialidades, categorías de averías, prioridades con SLA y parámetros operativos. |
+| **`dashboard`** | Implementado | KPIs de cumplimiento de SLA, carga por técnico y gráficos por rol. |
+| **`notifications`** | Implementado | Notificaciones de eventos en solicitudes. |
+| **`audit`** | Implementado | Registro inalterable de acciones y eventos del sistema (`ADMIN`). |
 
 ---
 
@@ -92,10 +94,12 @@ cd proyecto-p1-serviGest
    ```bash
    psql -U postgres -c "CREATE DATABASE servigest;"
    ```
-2. Ejecutar el script de esquema:
-   ```bash
-   psql -U postgres -d servigest -f docs/database/db-serviGest.sql
-   ```
+2. Crear el esquema con **una** de estas dos opciones (no ambas):
+   * Desde `backend/`, con las migraciones: `npm run migrate` (aplica `src/shared/db/migrations/*.sql` y las registra en `schema_migrations`; es idempotente).
+   * O con el script completo:
+     ```bash
+     psql -U postgres -d servigest -f docs/database/db-serviGest.sql
+     ```
    > **Nota:** `db-serviGest.sql` crea únicamente la estructura de tablas, restricciones, índices y triggers. Los datos iniciales y usuarios de prueba se cargan con el comando `npm run seed` del backend (paso 4).
 
 ### 4. Configurar y levantar el Backend
@@ -111,7 +115,11 @@ NODE_ENV=development
 DATABASE_URL=postgresql://postgres:tu_password@localhost:5432/servigest
 FRONTEND_URL=http://localhost:5173
 JWT_SECRET=servigest_clave_jwt_2026
+# Opcionales
+# UPLOADS_DIR=./uploads          # carpeta de adjuntos
+# TIMEZONE=America/Guayaquil     # zona horaria para fechas y plazos
 ```
+> `.env` no se versiona (está en `.gitignore`); cada ambiente define sus propios valores. En producción `JWT_SECRET` es obligatorio.
 
 Carga los roles, estados, prioridades y usuarios de prueba en la base de datos:
 ```bash
@@ -146,6 +154,23 @@ Para compilar y previsualizar el build de producción:
 npm run build
 npm run preview
 ```
+
+---
+
+## ☁️ Despliegue (demo)
+
+La demo corre en servicios con plan gratuito, sin cambios en el código:
+
+| Parte | Servicio | Configuración |
+| :--- | :--- | :--- |
+| Frontend | Render · Static Site — https://servigest-web.onrender.com | Root `frontend` · Build `npm install && npm run build` · Publish `dist` |
+| Backend | Render · Web Service — https://proyecto-p1-servigest.onrender.com | Root `backend` · Build `npm install --include=dev && npm run build` · Start `npm start` |
+| Base de datos | Neon (PostgreSQL administrado) | Esquema con `npm run migrate` y datos con `npm run seed`, apuntando `DATABASE_URL` a Neon |
+
+* **Reglas del Static Site** (Redirects/Rewrites, en este orden): `/api/*` → `https://proyecto-p1-servigest.onrender.com/api/*` (Rewrite) y `/*` → `/index.html` (Rewrite). Así el frontend sigue llamando a `/api` igual que con el proxy de Vite.
+* **Variables del backend:** `NODE_VERSION=22`, `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` y `FRONTEND_URL=https://servigest-web.onrender.com`. Los secretos se configuran solo en el panel del proveedor.
+* **Comprobar:** `GET https://proyecto-p1-servigest.onrender.com/api/health` debe responder `"database":"connected"`.
+* **Limitaciones del plan gratuito:** el backend se suspende tras 15 min sin uso (la primera petición tarda cerca de un minuto), los adjuntos no persisten entre redespliegues y las cuentas de prueba son públicas.
 
 ---
 
